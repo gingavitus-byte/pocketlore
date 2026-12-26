@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PocketLore — Walking Audio Guide</title>
+  <meta name="description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PocketLore — Human-First Walking Audio Guides" />
+  <meta property="og:description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta property="og:url" content="https://gingavitus-byte.github.io/pocketlore/" />
+  <meta property="og:image" content="https://gingavitus-byte.github.io/pocketlore/icon.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="PocketLore — Human-First Walking Audio Guides" />
+  <meta name="twitter:description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta name="twitter:image" content="https://gingavitus-byte.github.io/pocketlore/icon.png" />
+  <meta name="theme-color" content="#071A21" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #071A21;
+      --bg-card: #0F2933;
+      --bg-elevated: #163744;
+      --border: rgba(244, 241, 234, 0.11);
+      --gold: #F5A623;
+      --gold-dim: rgba(245, 166, 35, 0.16);
+      --cream: #F4F1EA;
+      --muted: #9CB4BD;
+      --terracotta: #E87A5D;
+      --terra-dim: rgba(232, 122, 93, 0.16);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%; width: 100%;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    h1, h2, h3, .serif { font-family: 'Fraunces', Georgia, serif; }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      position: relative;
+      background: var(--bg-deep);
+    }
+
+    #webview-banner {
+      display: none;
+      background: var(--terra-dim);
+      border-bottom: 1px solid rgba(232, 122, 93, 0.4);
+      color: #FFD5C8;
+      font-size: 12px;
+      padding: 8px 12px;
+      text-align: center;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFD27D, var(--gold));
+      display: grid; place-items: center;
+      color: var(--bg-deep);
+      font-weight: 800; font-size: 14px;
+      box-shadow: 0 0 12px rgba(245, 166, 35, 0.35);
+    }
+    .brand-title { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: block; margin-top: -2px; }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+    .screen.active { display: flex; }
+
+    .pack-list {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .pack-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      cursor: pointer;
+    }
+    .pack-card:active { border-color: var(--gold); }
+    .pack-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pack-row-1-right { display: flex; align-items: center; gap: 6px; }
+    .city-pill {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--gold); background: var(--gold-dim); padding: 4px 9px; border-radius: 999px;
+    }
+    .visited-pill {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      background: var(--bg-elevated); padding: 4px 9px; border-radius: 999px;
+    }
+    .kebab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      border-radius: 8px; width: 30px; height: 28px; font-size: 17px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .kebab-btn.open { background: var(--bg-elevated); color: var(--cream); border-color: var(--border); }
+
+    .card-menu {
+      display: none; position: absolute; top: 46px; right: 14px; z-index: 50;
+      background: var(--bg-elevated); border: 1px solid rgba(244, 241, 234, 0.18);
+      border-radius: 12px; padding: 5px; min-width: 170px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55); flex-direction: column; gap: 2px;
+    }
+    .card-menu.open { display: flex; }
+    .card-menu-item {
+      background: transparent; border: none; color: var(--cream);
+      font-size: 13px; font-weight: 600; text-align: left;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .card-menu-item.danger { color: var(--terracotta); }
+    .card-menu-item.danger.confirm { background: var(--terracotta); color: var(--bg-deep); font-weight: 700; }
+
+    .pack-row-2 { display: flex; flex-direction: column; gap: 4px; }
+    .pack-title { margin: 0; font-size: 18px; line-height: 1.25; color: var(--cream); }
+    .pack-meta { font-size: 12px; color: var(--muted); }
+
+    .home-footer {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); background: var(--bg-deep); flex-shrink: 0;
+    }
+    .btn-primary {
+      background: var(--gold); color: var(--bg-deep); border: none; border-radius: 12px;
+      padding: 12px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-secondary {
+      background: var(--bg-elevated); color: var(--cream); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .btn-secondary.confirm { background: var(--terracotta); color: var(--bg-deep); border-color: var(--terracotta); font-weight: 700; }
+
+    .setup-body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+    .setup-header h2 { margin: 0 0 2px; font-size: 20px; line-height: 1.2; }
+    .setup-header p { margin: 0; font-size: 12px; color: var(--muted); }
+    .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+
+    .lens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lens-toggle {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .lens-toggle.on { background: var(--gold-dim); border-color: var(--gold); color: var(--cream); }
+
+    .settings-drawer { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .settings-toggle-btn {
+      width: 100%; background: transparent; border: none; color: var(--cream);
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .settings-summary { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .settings-panel { display: none; padding: 10px 12px 12px; border-top: 1px solid var(--border); flex-direction: column; gap: 8px; }
+    .settings-drawer.open .settings-panel { display: flex; }
+
+    .seg-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .seg-label { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 58px; }
+    .seg-pills { display: flex; flex: 1; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .seg-pill { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 4px; border-radius: 7px; cursor: pointer; }
+    .seg-pill.active { background: var(--bg-elevated); color: var(--gold); }
+    .voice-select { flex: 1; background: var(--bg-deep); color: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; font-weight: 600; font-family: inherit; }
+
+    .stops-preview { display: flex; flex-direction: column; gap: 6px; }
+    .stop-row {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px;
+    }
+    .stop-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .stop-num { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-elevated); color: var(--gold); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+    .stop-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cream); font-weight: 500; }
+    .stop-meta-tag { color: var(--gold); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+    .setup-footer {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); background: var(--bg-deep); flex-shrink: 0;
+    }
+    .setup-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    #map-wrap { position: relative; height: 36%; min-height: 170px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+    #map { width: 100%; height: 100%; background: #0c232c; }
+    .map-overlay-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 500; display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none; }
+    .map-badge { pointer-events: auto; background: rgba(7, 26, 33, 0.9); border: 1px solid var(--border); color: var(--cream); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
+    .upnext-pill { pointer-events: auto; display: none; background: var(--gold); color: var(--bg-deep); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: none; cursor: pointer; }
+    .map-overlay-bottom { position: absolute; bottom: 10px; right: 10px; z-index: 500; display: flex; gap: 6px; pointer-events: none; }
+    .map-fab { pointer-events: auto; background: rgba(7, 26, 33, 0.92); border: 1px solid var(--border); color: var(--cream); font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 999px; cursor: pointer; backdrop-filter: blur(6px); }
+    .map-fab:active { border-color: var(--gold); color: var(--gold); }
+
+    .walk-card { flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); min-height: 0; gap: 8px; }
+    .pin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .pin-head h3 { margin: 0; font-size: 17px; line-height: 1.2; }
+    .pin-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .pin-dist { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
+    .directions-link {
+      font-size: 11px; font-weight: 700; color: var(--cream);
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 8px; text-decoration: none; white-space: nowrap;
+    }
+
+    .food-summary {
+      display: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--cream);
+      flex-shrink: 0;
+    }
+    .food-summary.visible { display: flex; flex-direction: column; gap: 4px; }
+    .food-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .food-pill { font-size: 10.5px; font-weight: 700; color: var(--gold); background: var(--gold-dim); padding: 2px 7px; border-radius: 999px; }
+    .food-menu { color: var(--muted); font-size: 11.5px; }
+
+    .tab-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-shrink: 0; }
+    .lens-tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 9px; padding: 6px 2px; font-size: 11.5px; font-weight: 600; cursor: pointer; line-height: 1.15;
+    }
+    .lens-tab .tab-ico { font-size: 14px; line-height: 1; }
+    .lens-tab.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+    .lens-tab.disabled { opacity: 0.35; }
+
+    .lens-content-box {
+      flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; overflow-y: auto; font-size: 14px; line-height: 1.55; color: var(--cream);
+    }
+
+    .walk-controls { display: flex; gap: 8px; flex-shrink: 0; }
+    .walk-controls button { flex: 1; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(3, 12, 16, 0.82);
+      z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h3 { margin: 0; font-size: 19px; }
+    .close-x { background: var(--bg-elevated); color: var(--cream); border: 1px solid var(--border); border-radius: 8px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
+    textarea.code-box {
+      width: 100%; min-height: 110px; background: var(--bg-deep); color: var(--cream);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; resize: vertical;
+    }
+    .step-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--cream); display: flex; flex-direction: column; gap: 7px; }
+    .tip-note { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+    .tip-note strong { color: var(--cream); }
+
+    #toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--gold); color: var(--bg-deep); font-size: 13px; font-weight: 700;
+      padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: all 0.25s; z-index: 10000; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="webview-banner">
+    For voice audio, open this link in <strong>Chrome</strong> or <strong>Safari</strong>.
+  </div>
+
+  <!-- HOME SCREEN -->
+  <section id="screen-home" class="screen active">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-dot">P</div>
+        <div>
+          <span class="brand-title serif">PocketLore</span>
+          <span class="brand-sub">Human-first walking audio guides</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="pack-list" class="pack-list"></div>
+
+    <div class="home-footer">
+      <button id="btn-open-ai" class="btn-primary">✨ Build with AI</button>
+      <button id="btn-open-add" class="btn-secondary">+ Add Trip Pack</button>
+    </div>
+  </section>
+
+  <!-- PACK SETUP SCREEN -->
+  <section id="screen-setup" class="screen">
+    <div class="topbar">
+      <button id="btn-setup-back" class="btn-ghost">← Packs</button>
+      <span class="serif" style="font-size:16px;font-weight:700;">Pack Setup</span>
+      <button id="btn-test-voice" class="btn-ghost" style="color:var(--gold);">🔊 Test</button>
+    </div>
+
+    <div class="setup-body">
+      <div class="setup-header">
+        <h2 id="setup-title" class="serif">Trip Pack</h2>
+        <p id="setup-sub">Choose your lenses and start walking.</p>
+      </div>
+
+      <div>
+        <div class="section-label">Interest Lenses (Spoken in Order)</div>
+        <div class="lens-grid" id="lens-grid">
+          <button class="lens-toggle on" data-lens="tip"><span>💡 Human Tip</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="photo"><span>📸 Photo</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="history"><span>🏛️ History</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="fact"><span>✨ Fun Fact</span><span>ON</span></button>
+        </div>
+      </div>
+
+      <div class="settings-drawer" id="settings-drawer">
+        <button class="settings-toggle-btn" id="btn-toggle-settings">
+          <span>⚙️ Walk Settings</span>
+          <span class="settings-summary" id="settings-summary">Audio · 60m · 1.0× ▾</span>
+        </button>
+        <div class="settings-panel">
+          <div class="seg-group">
+            <span class="seg-label">Voice</span>
+            <select id="device-voice-select" class="voice-select">
+              <option value="">Auto (Best UK English)</option>
+            </select>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Delivery</span>
+            <div class="seg-pills" data-setting="delivery">
+              <button class="seg-pill active" data-val="audio">Auto-Play Audio</button>
+              <button class="seg-pill" data-val="silent">Silent Card</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Radius</span>
+            <div class="seg-pills" data-setting="radius">
+              <button class="seg-pill" data-val="35">35m</button>
+              <button class="seg-pill active" data-val="60">60m</button>
+              <button class="seg-pill" data-val="100">100m</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Speed</span>
+            <div class="seg-pills" data-setting="rate">
+              <button class="seg-pill" data-val="0.9">0.9×</button>
+              <button class="seg-pill active" data-val="1.0">1.0×</button>
+              <button class="seg-pill" data-val="1.15">1.15×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Stops in this Walk</div>
+        <div id="stops-preview" class="stops-preview"></div>
+      </div>
+    </div>
+
+    <div class="setup-footer">
+      <button id="btn-start-gps" class="btn-primary">📍 Start Live GPS Walk</button>
+      <div class="setup-actions-row">
+        <button id="btn-start-demo" class="btn-secondary">🚶 Demo Mode</button>
+        <button id="btn-reset-visited" class="btn-secondary">↺ Reset Pins</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVE WALK SCREEN -->
+  <section id="screen-walk" class="screen">
+    <div class="topbar">
+      <button id="btn-walk-exit" class="btn-ghost">← Exit</button>
+      <span id="walk-pack-name" class="serif" style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;">Walk</span>
+      <span id="walk-mode-badge" style="font-size:11px;color:var(--gold);font-weight:700;">DEMO</span>
+    </div>
+
+    <div id="map-wrap">
+      <div id="map"></div>
+      <div class="map-overlay-top">
+        <span id="gps-status" class="map-badge">Ready to walk</span>
+        <button id="btn-upnext" class="upnext-pill">Up Next →</button>
+      </div>
+      <div class="map-overlay-bottom">
+        <button id="btn-walk-stops" class="map-fab">☰ Stops</button>
+        <button id="btn-center-me" class="map-fab">◎ Center</button>
+      </div>
+    </div>
+
+    <div class="walk-card">
+      <div class="pin-head">
+        <h3 id="pin-title" class="serif">Tap "Next Pin"</h3>
+        <div class="pin-head-right">
+          <span id="pin-dist" class="pin-dist">—</span>
+          <a id="btn-directions" class="directions-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🧭 Directions</a>
+        </div>
+      </div>
+
+      <div id="food-summary" class="food-summary">
+        <div class="food-badges">
+          <span id="food-badge" class="food-pill" style="display:none;"></span>
+          <span id="food-rating" class="food-pill" style="display:none;"></span>
+        </div>
+        <div id="food-summary-text"></div>
+        <div id="food-menu-text" class="food-menu"></div>
+      </div>
+
+      <div class="tab-bar" id="tab-bar">
+        <button class="lens-tab active" data-lens="tip"><span class="tab-ico">💡</span><span>Tip</span></button>
+        <button class="lens-tab" data-lens="photo"><span class="tab-ico">📸</span><span>Photo</span></button>
+        <button class="lens-tab" data-lens="history"><span class="tab-ico">🏛️</span><span>History</span></button>
+        <button class="lens-tab" data-lens="fact"><span class="tab-ico">✨</span><span>Fun Fact</span></button>
+      </div>
+
+      <div id="lens-content" class="lens-content-box">
+        Press <strong>Next Pin</strong> below to simulate arriving at your first stop and hear PocketLore speak.
+      </div>
+
+      <div class="walk-controls">
+        <button id="btn-replay" class="btn-secondary">🔊 Replay</button>
+        <button id="btn-pause-audio" class="btn-secondary">⏸ Pause</button>
+        <button id="btn-stop-audio" class="btn-secondary">⏹ Stop</button>
+        <button id="btn-next-pin" class="btn-primary">Next Pin →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- BUILD WITH AI MODAL -->
+<div id="modal-ai" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="serif">✨ Screenshot to Walk</h3>
+      <button class="close-x" data-close="modal-ai">✕</button>
+    </div>
+    <p id="ai-copy-status" style="margin:0;font-size:12.5px;color:var(--gold);font-weight:600;">
+      Prompt copied to your clipboard!
+    </p>
+    <ol class="step-list">
+      <li><strong>Screenshot your Google Maps list</strong> (works on any saved or Starred list—no sharing settings needed).</li>
+      <li>Open <strong>Gemini</strong> or <strong>ChatGPT</strong>, paste the prompt below, and attach your screenshot <em>(or ask for a food crawl)</em>.</li>
+      <li>Tap the <strong>1-Tap Magic Link</strong> the AI gives you—your new walk loads straight into PocketLore!</li>
+    </ol>
+    <div class="tip-note">
+      <strong>Sharing with family?</strong> Once loaded, tap <strong>⋮ → Copy Magic Link</strong> on your pack card and text it to them—one tap installs the whole walk.
+    </div>
+    <textarea id="ai-prompt-box" class="code-box" readonly></textarea>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-copy-ai" class="btn-primary" style="flex:1;">Copy Prompt Again</button>
+      <button class="btn-secondary" data-close="modal-ai">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TRIP PACK MODAL -->
+<div id="modal-add" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="serif">+ Add Trip Pack</h3>
+      <button class="close-x" data-close="modal-add">✕</button>
+    </div>
+    <p style="margin:0;font-size:12.5px;color:var(--muted);">
+      Tap <strong>Paste</strong> to drop in JSON (auto-cleaned), or import a <code>.json</code> file.
+    </p>
+    <textarea id="import-json-box" class="code-box" placeholder='{"id":"shinjuku-demo","city":"Tokyo","title":"...","pins":[...]}'></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="btn-paste-clipboard" class="btn-secondary">📋 Paste</button>
+      <button id="btn-import-paste" class="btn-primary" style="flex:1;">Save Pack</button>
+      <label class="btn-secondary" style="cursor:pointer;">
+        File
+        <input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;border-top:1px solid var(--border);padding-top:10px;">
+      <button id="btn-backup-copy" class="btn-secondary" style="flex:1;">💾 Copy All Packs Backup</button>
+      <button id="btn-backup-download" class="btn-secondary" style="flex:1;">⬇ Download .json</button>
+    </div>
+    <button id="btn-merge-demos" class="btn-secondary" style="width:100%;">✨ Load All 7 Built-In Showcase Walks</button>
+  </div>
+</div>
+
+<!-- IN-WALK STOPS MODAL -->
+<div id="modal-walk-stops" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="serif">Walk Stops</h3>
+      <button class="close-x" data-close="modal-walk-stops">✕</button>
+    </div>
+    <p style="margin:0;font-size:12px;color:var(--muted);">Tap any stop to jump straight there and play its notes.</p>
+    <div id="walk-stops-list" class="stops-preview"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'pocketlore_packs_v2';
+  const VISITED_KEY = 'pocketlore_visited_v2';
+  const SETTINGS_KEY = 'pocketlore_settings_v2';
+  const LENS_ORDER = ['tip', 'photo', 'history', 'fact'];
+
+  const DEMO_PACKS = [
+  {
+    "id": "shinjuku-demo",
+    "city": "Tokyo",
+    "title": "Shinjuku Neon & Alleyways Demo",
+    "pins": [
+      {
+        "id": "shinjuku-station-east",
+        "name": "Shinjuku Station East Exit (Studio Alta)",
+        "badge": "Top Rated",
+        "rating": "4.6 ★",
+        "summary": "High-energy commuter launchpad with 3D screens and fast street-food/bakery detours before heading into the alleys.",
+        "menu": [
+          "Melonpan",
+          "Iced matcha latte",
+          "Onigiri"
+        ],
+        "lat": 35.6917,
+        "lng": 139.7009,
+        "audio_url": "./shinjuku-1.mp3",
+        "tip": "Start where the commuter tide spills out of the East Exit, then cut north toward the tracks before dinner crowds peak.",
+        "photo": "Frame the curved 3D screen from the opposite crossing just as the crosswalk lights turn.",
+        "history": "Shinjuku grew from a modest Edo-period post town on the Koshu Kaido into Tokyo’s busiest rail interchange.",
+        "fact": "Millions of passengers pass through the wider Shinjuku station complex on peak days."
+      },
+      {
+        "id": "omoide-yokocho",
+        "name": "Omoide Yokocho (Memory Lane)",
+        "badge": "Hidden Local",
+        "rating": "4.6 ★",
+        "summary": "Smoky post-war alleyway packed with tiny charcoal yakitori counters. Cash-only and best hit right after 5:30 PM.",
+        "menu": [
+          "Negima",
+          "Tsukune",
+          "Motsuyaki"
+        ],
+        "lat": 35.6932,
+        "lng": 139.6996,
+        "audio_url": "./shinjuku-2.mp3",
+        "tip": "Check for a seat charge (otoshi) before ordering and keep photos strictly to your own plate or glass.",
+        "photo": "Shoot low along the narrow lane to stack glowing red lanterns and rail girders in one frame.",
+        "history": "Many stalls here trace back to the late 1940s black-market era beside the railway embankment.",
+        "fact": "Several counters seat barely six people at once, elbow-to-elbow."
+      },
+      {
+        "id": "kabukicho-ichibangai",
+        "name": "Kabukicho Ichibangai Arch",
+        "badge": "New Trend",
+        "rating": "4.5 ★",
+        "summary": "Neon entertainment grid with late-night ramen, izakayas, and newer standing-bar concepts tucked behind the main drag.",
+        "menu": [
+          "Spicy tsukemen",
+          "Gyoza",
+          "Lemon sour"
+        ],
+        "lat": 35.6946,
+        "lng": 139.7006,
+        "audio_url": "./shinjuku-3.mp3",
+        "tip": "Step one street off the main avenue for better ramen queues and clearer pricing.",
+        "photo": "Stand under the red arch at dusk to capture stacked vertical signage in portrait mode.",
+        "history": "Named after a post-WWII plan to build a grand kabuki theatre, the district evolved into Tokyo’s brightest nightlife hub.",
+        "fact": "Neon signs here compete vertically so ground-floor shops stay visible from blocks away."
+      },
+      {
+        "id": "golden-gai",
+        "name": "Shinjuku Golden Gai",
+        "badge": "Hidden Local",
+        "rating": "4.7 ★",
+        "summary": "Six tight alleys holding over 200 micro-bars—ideal for a nightcap once you confirm cover rules and photo policies.",
+        "menu": [
+          "Highball",
+          "Plum wine",
+          "Small bar snacks"
+        ],
+        "lat": 35.6942,
+        "lng": 139.7047,
+        "audio_url": "./shinjuku-4.mp3",
+        "tip": "Look for clear English/cover-charge signs and ask before taking photos inside any doorway.",
+        "photo": "Capture the overhead tangled cables and tiny illuminated bar doors from the alley corner.",
+        "history": "In the 1970s and 80s, these cramped rooms were legendary hangouts for writers, directors, and underground artists.",
+        "fact": "Some rooms hold fewer than eight guests at a time."
+      },
+      {
+        "id": "hanazono-shrine",
+        "name": "Hanazono Shrine",
+        "badge": "Top Rated",
+        "rating": "4.7 ★",
+        "summary": "Vermilion sanctuary right beside the neon—a calm reset at the end of a Shinjuku food crawl.",
+        "menu": [
+          "Matcha nearby",
+          "Taiyaki post-walk"
+        ],
+        "lat": 35.6937,
+        "lng": 139.7052,
+        "audio_url": "./shinjuku-5.mp3",
+        "tip": "Keep voices low under the torii gates and check the small side shrines tucked along the perimeter.",
+        "photo": "Align the vermilion gate with the lantern-lit courtyard path for a quiet finale shot.",
+        "history": "Hanazono has guarded this corner of Shinjuku for centuries and hosts the Tori no Ichi rake markets every November.",
+        "fact": "Its tucked-away Inari shrine is painted a striking deep crimson."
+      }
+    ]
+  },
+  {
+    "id": "san-sebastian-best-of-6",
+    "city": "San Sebastián",
+    "title": "San Sebastián: 24-Hour Best-of Food Crawl",
+    "pins": [
+      {
+        "id": "pasteleria-oiartzun",
+        "name": "Pastelería Oiartzun",
+        "badge": "Morning Start",
+        "rating": "4.6 ★",
+        "summary": "Historic pastry counter right beside the Old Town gateway—ideal for morning coffee and warm Basque puff pastry before pintxos bars open.",
+        "menu": [
+          "Pantxineta",
+          "Butter croissant",
+          "Café con leche"
+        ],
+        "lat": 43.3216,
+        "lng": -1.9845,
+        "tip": "Start here around 9:30 AM for a warm slice of pantxineta almond-cream puff pastry so you pace your appetite for the midday pintxos crawl.",
+        "photo": "Shoot the glass pastry counter lined with glossy Basque tarts with the Kursaal Bridge arches just outside.",
+        "history": "A long-running Donostia patisserie anchoring the historic border where the Parte Vieja meets the 19th-century Ensanche grid.",
+        "fact": "Pantxineta was invented in San Sebastián in the early 20th century as a local riff on French frangipane pastries."
+      },
+      {
+        "id": "bar-txepetxa",
+        "name": "Bar Txepetxa",
+        "badge": "Iconic Pintxo",
+        "rating": "4.7 ★",
+        "summary": "Old Town temple of marinated white anchovies (boquerones) topped with spider crab, sea urchin roe, or blueberry compote.",
+        "menu": [
+          "Anchovy + spider crab",
+          "Anchovy + sea urchin",
+          "Chilled Txakoli"
+        ],
+        "lat": 43.3237,
+        "lng": -1.9852,
+        "tip": "Order two contrasting anchovy pintxos—one savory with spider crab cream and one sweet-tart with blueberry—paired with a high-poured glass of Txakoli.",
+        "photo": "Line up three jewel-toned anchovy pintxos on a white plate against the framed championship medals behind the bar.",
+        "history": "Founded in 1966 on Arrandegi Kalea beside the old fish market streets, turning humble cured anchovies into haute bar food.",
+        "fact": "Every pintxo uses the same secret house-cured Cantabrian anchovy recipe that has won multiple Basque pintxo championships."
+      },
+      {
+        "id": "bar-nestor",
+        "name": "Bar Nestor",
+        "badge": "Queue Strategy",
+        "rating": "4.7 ★",
+        "summary": "Standing-room Old Town legend famous for twice-daily potato tortilla, heirloom tomato salad, blistered Padrón peppers, and txuleta steak.",
+        "menu": [
+          "Tortilla slice",
+          "Tomato & olive oil salad",
+          "Padrón peppers"
+        ],
+        "lat": 43.3245,
+        "lng": -1.9859,
+        "tip": "Closed Sundays and Mondays; arrive 60–90 minutes before the 1:00 PM or 8:00 PM tortilla drop to put your name on the in-person list.",
+        "photo": "Capture the golden, runny-centered tortilla wedge next to bright red sliced tomatoes glistening with coarse sea salt.",
+        "history": "A no-frills corner tavern in the Parte Vieja that built a worldwide reputation on mastering just four Basque staples.",
+        "fact": "The kitchen bakes only two tortillas per day—one at lunch and one at dinner—yielding roughly 16 slices per batch."
+      },
+      {
+        "id": "ganbara",
+        "name": "Ganbara",
+        "badge": "Seasonal Hero",
+        "rating": "4.7 ★",
+        "summary": "Beloved family-run bar piled high with wild Basque mushrooms, spider crab tartlets, and gooseneck barnacles.",
+        "menu": [
+          "Wild mushrooms + egg yolk",
+          "Txangurro crab tartlet",
+          "Criollo sausage"
+        ],
+        "lat": 43.3239,
+        "lng": -1.9856,
+        "tip": "Skip the cold counter at first and order the hot sautéed wild mushrooms topped with a raw egg yolk—stir it at the bar so the yolk becomes a silky sauce.",
+        "photo": "Frame the mountains of fresh chanterelles, porcini, and Caesar's mushrooms displayed right on the front counter.",
+        "history": "Run by José and Amaia since the 1980s, helping elevate seasonal foraged produce to the center of Donostia bar culture.",
+        "fact": "Anthony Bourdain famously filmed at this counter, calling the wild mushroom plate one of his favorite bites in Spain."
+      },
+      {
+        "id": "borda-berri",
+        "name": "Borda Berri",
+        "badge": "Hot Plates",
+        "rating": "4.8 ★",
+        "summary": "High-energy Old Town favorite where nothing sits on the bar—every dish is cooked hot to order off the chalkboard.",
+        "menu": [
+          "Braised Iberian pork ribs",
+          "Idiazabal cheese risotto",
+          "Beef cheek"
+        ],
+        "lat": 43.3242,
+        "lng": -1.9863,
+        "tip": "Push straight to the bar, read the chalkboard overhead, and order the slow-braised Iberian pork ribs alongside the Idiazabal risotto.",
+        "photo": "Shoot the glossy, lacquer-glazed pork rib plate over the bustling wooden bar before the crowd dives in.",
+        "history": "Pioneered the modern hot, made-to-order pintxo movement in the Parte Vieja, trading bread bases for miniature restaurant plates.",
+        "fact": "Their famous 'risotto' isn't made with rice at all—it uses tiny puntalette pasta cooked in smoked sheep's-milk Idiazabal broth."
+      },
+      {
+        "id": "la-vina",
+        "name": "La Viña",
+        "badge": "Sweet Finale",
+        "rating": "4.7 ★",
+        "summary": "Birthplace of the viral burnt Basque cheesecake, served warm and custardy in generous two-slice portions.",
+        "menu": [
+          "Burnt Basque cheesecake",
+          "Pedro Ximénez sherry"
+        ],
+        "lat": 43.3246,
+        "lng": -1.9854,
+        "tip": "Share a two-slice portion with a small glass of sweet Pedro Ximénez sherry—its raisin-caramel richness balances the smoky, crustless cheese.",
+        "photo": "Capture rows of dark, caramelized cheesecakes cooling on metal racks behind the bar with the creamy center sliced open.",
+        "history": "Created here by chef Santiago Rivera in the 1990s on Calle 31 de Agosto before spreading to bakeries worldwide.",
+        "fact": "Calle 31 de Agosto is the only street in San Sebastián's Old Town that survived the devastating 1813 fire."
+      }
+    ]
+  },
+  {
+    "id": "kyoto-instagram-8",
+    "city": "Kyoto",
+    "title": "Kyoto: 8-Spot Instagram & Golden Hour Walk",
+    "pins": [
+      {
+        "id": "fushimi-inari-upper",
+        "name": "Fushimi Inari Taisha (Upper Torii Gates)",
+        "badge": "Dawn Light",
+        "rating": "4.8 ★",
+        "summary": "Thousands of vermilion torii gates winding up Mount Inari—the first 200 meters are packed, but climbing 15 minutes opens empty tunnels.",
+        "menu": [
+          "Inari sushi",
+          "Kitsune udon"
+        ],
+        "lat": 34.9671,
+        "lng": 135.7727,
+        "tip": "Arrive before 7:30 AM and walk past the Yotsutsuji crossroads; crowds drop by 80% once the uphill stairs begin.",
+        "photo": "Stand slightly off-center inside an empty upper gate tunnel and shoot at 2x zoom so the vermilion pillars compress into a solid glowing corridor.",
+        "history": "Founded in 711 AD and dedicated to Inari, the Shinto deity of rice, agriculture, and business prosperity.",
+        "fact": "Every torii gate is donated by a Japanese business or individual, with the donor's name and date carved on the back face."
+      },
+      {
+        "id": "yasaka-pagoda",
+        "name": "Yasaka Pagoda (Hōkan-ji) via Yasaka-dori",
+        "badge": "Iconic Angle",
+        "rating": "4.7 ★",
+        "summary": "Kyoto's most recognizable five-story wooden pagoda rising directly at the top of a sloped stone-paved Higashiyama lane.",
+        "menu": [
+          "Arabica % Kyoto latte",
+          "Matcha soft serve"
+        ],
+        "lat": 34.9985,
+        "lng": 135.7793,
+        "tip": "Hit Yasaka-dori right after sunrise or just after rain when wet cobblestones reflect the warm lantern glow.",
+        "photo": "Frame the pagoda from 80 meters down Yasaka-dori using the tiled wooden eaves on both sides as symmetrical leading lines.",
+        "history": "Originally founded by Prince Shotoku in 592 AD, with the current 46-meter five-story pagoda rebuilt in 1440.",
+        "fact": "Unlike most Japanese pagodas that forbid entry, Hōkan-ji occasionally allows visitors to climb inside its lower wooden levels."
+      },
+      {
+        "id": "ninenzaka-sannenzaka",
+        "name": "Ninenzaka & Sannenzaka Slopes",
+        "badge": "Historic Street",
+        "rating": "4.7 ★",
+        "summary": "Preserved Edo-era stone stairways lined with dark cedar machiya townhouses, teahouses, and weeping cherry trees.",
+        "menu": [
+          "Yatsuhashi cinnamon sweets",
+          "Hojicha roast tea"
+        ],
+        "lat": 34.9964,
+        "lng": 135.7809,
+        "tip": "Walk from north to south toward Kiyomizu-dera so you face uphill into the traditional wooden facades rather than modern roofs behind you.",
+        "photo": "Shoot from the mid-landing of Sannenzaka looking back down the stone steps with traditional tiled roofs cascading into the valley.",
+        "history": "Developed over a thousand years ago as the main pilgrimage approach leading worshippers up to Kiyomizu-dera.",
+        "fact": "Local superstition warns that tripping on Sannenzaka brings three years of bad luck—unless you buy a protective gourd at the bottom."
+      },
+      {
+        "id": "kiyomizu-dera-stage",
+        "name": "Kiyomizu-dera Wooden Stage",
+        "badge": "Panorama",
+        "rating": "4.8 ★",
+        "summary": "Monumental 13-meter-high cypress veranda cantilevered over a forested hillside with sweeping views across Kyoto.",
+        "menu": [
+          "Yudofu tofu hotpot",
+          "Matcha warabimochi"
+        ],
+        "lat": 34.9949,
+        "lng": 135.785,
+        "tip": "Walk past the main veranda to the Okunoin Hall balcony—that's the classic spot where the main wooden stage and Kyoto Tower align in one frame.",
+        "photo": "Capture the massive lattice of interlocking zelkova pillars supporting the main hall against autumn maples or spring cherry blossoms.",
+        "history": "Founded in 778 AD beside Otowa Waterfall; the current main hall was reconstructed in 1633 by Tokugawa Iemitsu.",
+        "fact": "The entire 13-meter wooden scaffolding beneath the stage was engineered without a single iron nail."
+      },
+      {
+        "id": "hanamikoji-pontocho",
+        "name": "Hanamikoji & Pontocho Blue Hour",
+        "badge": "Blue Hour",
+        "rating": "4.6 ★",
+        "summary": "Atmospheric wooden teahouse streets in Gion and along the Kamo River that glow with paper lanterns at twilight.",
+        "menu": [
+          "Obanzai small plates",
+          "Kyoto sake flight"
+        ],
+        "lat": 35.0036,
+        "lng": 135.7748,
+        "tip": "Stick strictly to the main public thoroughfares of Hanamikoji and Pontocho—private side alleys in Gion carry ¥10,000 photography bans.",
+        "photo": "Shoot during the 20-minute blue hour window just after sunset when deep cobalt sky balances warm amber paper lanterns.",
+        "history": "Gion evolved in the Middle Ages to serve pilgrims visiting Yasaka Shrine, while Pontocho grew along a 1670 Kamo River sandbar.",
+        "fact": "Notice the curved bamboo barriers (inuyarai) at the base of wooden walls—originally designed to keep dogs and mud off the cedar slats."
+      },
+      {
+        "id": "nanzenji-suirokaku",
+        "name": "Nanzen-ji Suirokaku Brick Aqueduct",
+        "badge": "Hidden Gem",
+        "rating": "4.7 ★",
+        "summary": "Unexpected 19th-century Roman-style red brick aqueduct running straight through a serene 13th-century Zen temple complex.",
+        "menu": [
+          "Nanzen-ji boiled tofu",
+          "Iced matcha"
+        ],
+        "lat": 35.0112,
+        "lng": 135.7939,
+        "tip": "Entry to the temple grounds and aqueduct arches is completely free—walk underneath the weathered brick piers for dramatic perspective shots.",
+        "photo": "Stand inside the repeating brick archways to frame mossy stone lanterns and maple branches through the circular openings.",
+        "history": "Built in 1890 as part of the Lake Biwa Canal project to bring water and hydroelectric power into Kyoto.",
+        "fact": "Despite initial protests from Zen monks, the aqueduct was designed by Japanese engineers without foreign consultants and still carries water today."
+      },
+      {
+        "id": "arashiyama-bamboo",
+        "name": "Arashiyama Bamboo Grove",
+        "badge": "Early Shoot",
+        "rating": "4.6 ★",
+        "summary": "Soaring stalks of emerald moso bamboo swaying overhead along a winding path on Kyoto's western edge.",
+        "menu": [
+          "Yuba soy-milk skin",
+          "Matcha crepe"
+        ],
+        "lat": 35.017,
+        "lng": 135.6713,
+        "tip": "Take the early JR train to Saga-Arashiyama before 8:00 AM, or head to the quieter Adashino Nenbutsu-ji bamboo path further north.",
+        "photo": "Tilt your lens steeply upward at a wide angle so the bamboo stalks converge toward a bright sliver of sky.",
+        "history": "The grove borders Tenryu-ji Temple and has been celebrated in Japanese court poetry and ink painting for centuries.",
+        "fact": "The rustling sound of wind moving through these bamboo stalks is officially listed by Japan's government as one of the '100 Soundscapes of Japan'."
+      },
+      {
+        "id": "kimono-forest",
+        "name": "Arashiyama Kimono Forest",
+        "badge": "Dusk Glow",
+        "rating": "4.5 ★",
+        "summary": "600 translucent pillars wrapped in vibrant Kyo-Yuzen dyed kimono silk illuminating Randen Arashiyama Station.",
+        "menu": [
+          "Station footbath",
+          "Black sesame ice cream"
+        ],
+        "lat": 35.0155,
+        "lng": 135.6776,
+        "tip": "Free to walk through 24/7 right at the tram station—time it for dusk when internal LEDs turn the silk patterns into stained-glass lanterns.",
+        "photo": "Walk down the central reflection pool path at twilight to mirror the glowing indigo, crimson, and gold kimono cylinders.",
+        "history": "Designed by interior architect Yasumichi Morita in 2013 to showcase Kyoto's traditional Kyo-Yuzen textile dyeing craft.",
+        "fact": "The textile patterns are preserved inside weatherproof acrylic tubes using 32 distinct classic kimono motifs."
+      }
+    ]
+  },
+  {
+    "id": "istanbul-day-1-karakoy",
+    "city": "Istanbul",
+    "title": "Istanbul Day 1: Karaköy, Cats & Vinyl",
+    "pins": [
+      {
+        "id": "nato-lokantasi-1952",
+        "name": "Nato Lokantası 1952 — Karaköy",
+        "badge": "Arrival Lunch",
+        "rating": "4.6 ★",
+        "summary": "Old-school Ottoman point-and-pick tradesmen's canteen steps from Hotel De Rêve Galata—effortless comfort food after an early flight.",
+        "menu": [
+          "Lamb haşlama stew",
+          "Red lentil soup",
+          "Stuffed peppers"
+        ],
+        "lat": 41.0238,
+        "lng": 28.9756,
+        "tip": "Open Mon–Fri 10:30 AM–4:00 PM (closed weekends); point directly at the simmering trays behind the glass counter for instant service.",
+        "photo": "Capture the gleaming stainless-steel steam table lined with slow-braised lamb shanks, pilaf, and tomato-braised vegetables.",
+        "history": "Opened in 1952—the exact year Turkey joined NATO—to feed Karaköy dockworkers, print-shop pressmen, and ferry crews.",
+        "fact": "Classic esnaf lokantası canteens like this rotate dishes strictly by what looked best at the morning market."
+      },
+      {
+        "id": "karakoy-gulluoglu",
+        "name": "Karaköy Güllüoğlu — Nadir Güllü",
+        "badge": "Must Sweet",
+        "rating": "4.7 ★",
+        "summary": "Istanbul's benchmark single-branch baklava institution serving crisp Antep pistachio pastries and strong tulip-glass çay.",
+        "menu": [
+          "Havuç dilim + ice cream",
+          "Midye baklava",
+          "Unsweetened çay"
+        ],
+        "lat": 41.0246,
+        "lng": 28.9776,
+        "tip": "Order the giant triangle havuç dilim split with dense Maraş ice cream—let the ice cream soften for two minutes before cutting in.",
+        "photo": "Shoot the emerald-green crushed Antep pistachio layer glowing over flaky golden pastry beside a tulip glass of amber tea.",
+        "history": "The Güllü family brought Gaziantep baklava craft to Karaköy in 1949, deliberately keeping one flagship bakery to guard quality.",
+        "fact": "Each tray of baklava uses up to 40 hand-rolled paper-thin phyllo sheets brushed with clarified Urfa butter."
+      },
+      {
+        "id": "kamondo-stairs-galata",
+        "name": "Kamondo Stairs & Galata Tower Exterior",
+        "badge": "Architecture",
+        "rating": "4.7 ★",
+        "summary": "Curving Art Nouveau pedestrian staircase linking Karaköy's banking street up toward the medieval Genoese stone watchtower.",
+        "menu": [
+          "Turkish coffee nearby",
+          "Simit cart snack"
+        ],
+        "lat": 41.0256,
+        "lng": 28.9741,
+        "tip": "Admire Galata Tower from the cobblestone square below and skip the €30 elevator queue—better Golden Horn views await at Süleymaniye.",
+        "photo": "Stand at the bottom landing of the Kamondo Stairs to frame its interlocking double-helix curves cascading down the hill.",
+        "history": "Built around 1870 by wealthy Sephardic banker Abraham Salomon Camondo so his grandchildren could walk safely to school.",
+        "fact": "The stairs' interlocking double curves were engineered so anyone who slipped would only tumble a few steps instead of all the way down."
+      },
+      {
+        "id": "cat-museum-istanbul",
+        "name": "Cat Museum Istanbul",
+        "badge": "Quirky & Feline",
+        "rating": "4.8 ★",
+        "summary": "Intimate Galata gallery celebrating Istanbul's beloved street cats with playful art, historic lore, and real resident cats lounging on the exhibits.",
+        "menu": [
+          "Rescue-support souvenirs"
+        ],
+        "lat": 41.0273,
+        "lng": 28.9743,
+        "tip": "Closed Sundays; take your time chatting with the hosts and browse the small gift corner where half of proceeds fund street-cat rescue.",
+        "photo": "Snap one of the resident cats curled up beside classical paintings reimagined with feline protagonists.",
+        "history": "Created by local artists and animal advocates in Şahkulu to honor centuries of Ottoman-era care for Istanbul's neighborhood cats.",
+        "fact": "Istanbul's street cats (kediler) have community-owned status—shops and mosques routinely leave out water bowls and winter shelters."
+      },
+      {
+        "id": "deform-music",
+        "name": "Deform Music (Çukurcuma)",
+        "badge": "Vinyl & Cat",
+        "rating": "4.8 ★",
+        "summary": "Cult independent record shop tucked in leafy antique-filled Çukurcuma, stocked with 1970s Anatolian psych-rock, funk, and jazz.",
+        "menu": [
+          "Anatolian rock vinyl",
+          "Listening turntable"
+        ],
+        "lat": 41.0315,
+        "lng": 28.9794,
+        "tip": "Ask to spin a 1970s Barış Manço, Selda Bağcan, or Erkin Koray pressing on the shop turntable—and say hello to the resident shop cat.",
+        "photo": "Frame crates of colorful vintage Turkish 45s with the shop cat perched near the turntable.",
+        "history": "Anchored Çukurcuma's creative revival as diggers from around the world sought out rare Turkish psychedelic vinyl.",
+        "fact": "1970s Anatolian rock blended traditional saz lute melodies with fuzz-guitar funk—a sound now sampled by global hip-hop producers."
+      },
+      {
+        "id": "ali-ocakbasi-karakoy",
+        "name": "Ali Ocakbaşı — Karaköy",
+        "badge": "No-Fish Grill",
+        "rating": "4.6 ★",
+        "summary": "4th-floor side-alley charcoal grill overlooking the Golden Horn—zero fish required, just smoky hand-minced kebabs and warm hospitality.",
+        "menu": [
+          "Zırh hand-minced kebab",
+          "Lamb kofta",
+          "Charred eggplant ezme"
+        ],
+        "lat": 41.0235,
+        "lng": 28.9735,
+        "tip": "Ignore the lookalike 'Chef Ocakbaşı' nearby—head straight into Grifin Han on Kardeşim Sk. and take the lift up to the 4th floor.",
+        "photo": "Shoot the copper grill skewers arriving over thin lavash bread with the illuminated Süleymaniye dome across the water.",
+        "history": "Named after master grillman Ali, elevating southern Anatolian ocakbaşı fire-pit cooking inside a historic Karaköy commercial han.",
+        "fact": "True zırh kebab is minced by hand using a heavy curved twin-handled blade so the meat stays juicy instead of turning pasty."
+      }
+    ]
+  },
+  {
+    "id": "istanbul-day-2-old-city",
+    "city": "Istanbul",
+    "title": "Istanbul Day 2: Cisterns, 1888 Hans & Old City",
+    "pins": [
+      {
+        "id": "basilica-cistern",
+        "name": "Basilica Cistern (Yerebatan Sarnıcı)",
+        "badge": "9:00 AM Sharp",
+        "rating": "4.7 ★",
+        "summary": "Subterranean 6th-century Byzantine cathedral of water supported by 336 marble columns and two enigmatic carved Medusa heads.",
+        "menu": [
+          "Grippy shoes + light layer"
+        ],
+        "lat": 41.0084,
+        "lng": 28.9779,
+        "tip": "Be at the box office right at 9:00 AM opening (cards in TRY accepted; skip third-party markups) to walk the damp walkways ahead of tour buses.",
+        "photo": "Frame the upside-down and sideways Medusa column bases reflected in the shallow mirror-like water.",
+        "history": "Commissioned by Emperor Justinian I in 532 AD after the Nika Riots to store up to 80,000 cubic meters of water for the Great Palace.",
+        "fact": "Byzantine builders recycled columns from older Roman temples across the empire, turning two giant Medusa blocks sideways just to fit the height."
+      },
+      {
+        "id": "sultanahmet-sphendone",
+        "name": "Sultanahmet Hippodrome & Sphendone Wall",
+        "badge": "Free Roman",
+        "rating": "4.7 ★",
+        "summary": "Open-air ancient Roman chariot-racing stadium featuring the Egyptian Obelisk, Serpent Column, and massive curved brick Sphendone wall.",
+        "menu": [
+          "Roasted chestnuts",
+          "Boiled corn cart"
+        ],
+        "lat": 41.0056,
+        "lng": 28.9752,
+        "tip": "Admire Hagia Sophia and the Blue Mosque from the open plaza with zero queues, then walk two minutes south to see the towering Sphendone curve.",
+        "photo": "Shoot along the sweeping curved brick retaining wall of the Sphendone to grasp the sheer scale of the 100,000-seat Roman arena.",
+        "history": "Begun by Septimius Severus around 203 AD and expanded by Constantine the Great as the social heart of Constantinople.",
+        "fact": "The bronze Serpent Column once stood at the Temple of Apollo in Delphi, Greece, cast in 479 BC to celebrate defeating the Persian army."
+      },
+      {
+        "id": "nakilbent-cistern",
+        "name": "Nakilbent Cistern (Under Nakkaş Rug)",
+        "badge": "Secret Vault",
+        "rating": "4.6 ★",
+        "summary": "Intact 6th-century Byzantine vaulted cistern hidden quietly beneath a carpet gallery showroom two minutes from the Hippodrome.",
+        "menu": [
+          "Free quick peek"
+        ],
+        "lat": 41.0044,
+        "lng": 28.9739,
+        "tip": "Tell the staff cheerfully at the door that you're popping downstairs strictly to admire the cistern so you can enjoy a quick, zero-pressure visit.",
+        "photo": "Capture the warm spotlights illuminating original brick arches and stone capitals beneath the showroom floor.",
+        "history": "Part of the dense network of underground reservoirs built beneath hillside palaces in late-antique Constantinople.",
+        "fact": "Dozens of forgotten Byzantine cisterns still lie hidden under Old City shops, mosques, and apartment basements."
+      },
+      {
+        "id": "gulhane-park",
+        "name": "Gülhane Park & Column of the Goths",
+        "badge": "Palace Garden",
+        "rating": "4.7 ★",
+        "summary": "Leafy former outer gardens of Topkapı Palace housing Istanbul's oldest intact Roman monument and a Bosphorus lookout.",
+        "menu": [
+          "Tea at Set Üstü Çay Bahçesi"
+        ],
+        "lat": 41.0133,
+        "lng": 28.9814,
+        "tip": "Follow the central plane-tree avenue downhill toward the Bosphorus terrace to spot the 3rd-century marble Column of the Goths.",
+        "photo": "Frame the 18-meter Roman marble column against centuries-old plane trees and parakeets nesting in the canopy.",
+        "history": "Once the private rose and hunting grounds of Topkapı Palace, opened to the public in 1912—and where Atatürk introduced the Latin alphabet in 1928.",
+        "fact": "The Column of the Goths is the oldest surviving Roman monument in Istanbul, predating Constantine's founding of the city."
+      },
+      {
+        "id": "hunkar-kasri",
+        "name": "Hünkar Kasrı (Sultan's Pavilion)",
+        "badge": "10,000 Tiles",
+        "rating": "4.7 ★",
+        "summary": "Hidden royal apartment tucked beside the New Mosque, covered floor-to-ceiling in 17th-century İznik tiles and mother-of-pearl inlay.",
+        "menu": [
+          "Free entry (Tue–Sun)"
+        ],
+        "lat": 41.0168,
+        "lng": 28.9722,
+        "tip": "Skip the crowded Spice Bazaar across the street and walk around the left side of the New Mosque through the stone archway (closed Mondays).",
+        "photo": "Shoot the cobalt-and-turquoise İznik floral tile panels framing the wooden lattice windows overlooking Eminönü.",
+        "history": "Built in the 1660s for Valide Sultan Turhan Hatice so the royal family could rest privately before attending mosque prayers.",
+        "fact": "Over 10,000 handmade İznik ceramic tiles line the rooms—some of the finest late-classical Ottoman tilework in existence."
+      },
+      {
+        "id": "kuveloglu-han-pide",
+        "name": "Kuveloğlu Han da Tarihi Pide Fırını",
+        "badge": "1888 Han Lunch",
+        "rating": "4.8 ★",
+        "summary": "Tucked inside an 1888 merchant caravanserai in Küçükpazar—crispy wood-fired minced-beef pide baked in a 70-year-old oven.",
+        "menu": [
+          "Mixed minced-beef pide",
+          "Cold ayran"
+        ],
+        "lat": 41.0185,
+        "lng": 28.9675,
+        "tip": "Bring Turkish lira cash and split one piping-hot mixed pide with frothy ayran in the quiet stone courtyard.",
+        "photo": "Capture the baker sliding long, boat-shaped pides into the wood-shaving stone oven inside the 19th-century archway.",
+        "history": "Operates inside Kuveloğlu Han, built in 1888 during the late Ottoman commercial boom near the Golden Horn docks.",
+        "fact": "Ahmet Usta's oven is fueled with fragrant timber shavings rather than logs, creating a flash-crisp crust without burning the toppings."
+      },
+      {
+        "id": "buyuk-valide-han",
+        "name": "Büyük Valide Han (1651 Courtyard)",
+        "badge": "Working Han",
+        "rating": "4.6 ★",
+        "summary": "Atmospheric 17th-century merchant courtyard still humming with metalworkers, weaving workshops, and a hidden courtyard coffee spot.",
+        "menu": [
+          "Sand-brewed Turkish coffee"
+        ],
+        "lat": 41.0137,
+        "lng": 28.9698,
+        "tip": "Closed Sundays; note that the famous domed roof itself is closed to visitors, so enjoy the authentic working arcades and courtyard coffee.",
+        "photo": "Shoot across the stone-arched courtyard where laundry, metal carts, and centuries-old masonry collide.",
+        "history": "Commissioned in 1651 by Kösem Sultan—one of the most powerful women in Ottoman history—to fund her charitable foundations.",
+        "fact": "For nearly four centuries, caravans unloaded silk and spices in the lower stables while merchants slept in the upper stone cells."
+      },
+      {
+        "id": "suleymaniye-mosque",
+        "name": "Süleymaniye Mosque & Valens Aqueduct",
+        "badge": "Sinan Masterpiece",
+        "rating": "4.9 ★",
+        "summary": "Mimar Sinan's crowning hilltop mosque with harmonious domes, imperial tombs, and Istanbul's finest panoramic terrace over the Golden Horn.",
+        "menu": [
+          "Free entry (outside prayers)",
+          "Demeti Meyhanesi dinner"
+        ],
+        "lat": 41.0162,
+        "lng": 28.9639,
+        "tip": "Visit around 2:15 PM between prayer times (free scarves provided at the door), then walk down past the 4th-century Roman Valens Aqueduct.",
+        "photo": "Frame the Golden Horn, Galata Tower, and Bosphorus bridges from the rear garden terrace behind the tombs.",
+        "history": "Built between 1550 and 1557 by imperial architect Mimar Sinan for Sultan Süleyman the Magnificent.",
+        "fact": "Sinan embedded 64 hollow clay resonators inside the main dome and hung ostrich eggs among the chandeliers to repel spiders."
+      }
+    ]
+  },
+  {
+    "id": "istanbul-day-3-asian-side",
+    "city": "Istanbul",
+    "title": "Istanbul Day 3: Asian Side, Street Art & Tombili",
+    "pins": [
+      {
+        "id": "uskudar-salacak",
+        "name": "Üsküdar Ferry & Salacak Waterfront",
+        "badge": "Ferry Crossing",
+        "rating": "4.7 ★",
+        "summary": "15-minute commuter vapur ride across the Bosphorus from Karaköy into Asia, opening onto promenade views of the Maiden's Tower.",
+        "menu": [
+          "Kaşarlı cheese simit",
+          "Ferry çay"
+        ],
+        "lat": 41.0235,
+        "lng": 29.0079,
+        "tip": "Tap your Istanbulkart at Karaköy Pier, grab a warm cheese simit for the gulls, and stroll south along Salacak skipping Çamlıca Mosque.",
+        "photo": "Shoot the Maiden's Tower floating in the Bosphorus channel with Topkapı Palace and Hagia Sophia silhouetted behind it.",
+        "history": "Ancient Chrysopolis ('City of Gold'), where emperors and generals mustered armies before crossing into Europe.",
+        "fact": "Byzantine Emperor Alexios Komnenos stretched a heavy iron chain from the Maiden's Tower to block enemy ships from entering the Bosphorus."
+      },
+      {
+        "id": "kuzguncuk-village",
+        "name": "Kuzguncuk Wooden Houses & Bostan",
+        "badge": "Pastel Lanes",
+        "rating": "4.8 ★",
+        "summary": "Tout-free Bosphorus village of colorful Ottoman timber houses, a 700-year-old community vegetable garden, and friendly street cats.",
+        "menu": [
+          "Village bakery borek",
+          "Turkish coffee"
+        ],
+        "lat": 41.0354,
+        "lng": 29.0298,
+        "tip": "Hop on any 15-series bus for four stops north from Üsküdar, stroll İcadiye Street and the community bostan, then ride back to catch the Marmaray.",
+        "photo": "Line up the row of pastel yellow, terracotta, and mint-green 19th-century wooden houses along Simitçi Tahir Street.",
+        "history": "A historic multicultural Bosphorus village where Greek, Jewish, Armenian, and Turkish neighbors lived side by side.",
+        "fact": "A mosque, an Armenian church, a Greek Orthodox church, and a synagogue all stand within a two-minute walk of each other."
+      },
+      {
+        "id": "yeldegirmeni-murals",
+        "name": "Yeldeğirmeni Street Art Quarter",
+        "badge": "Murals",
+        "rating": "4.6 ★",
+        "summary": "Creative Kadıköy neighborhood where towering multi-story international murals brighten quiet 19th-century apartment facades.",
+        "menu": [
+          "Third-wave flat white",
+          "Vintage browsing"
+        ],
+        "lat": 40.9964,
+        "lng": 29.0235,
+        "tip": "Ride the Marmaray one stop from Üsküdar to Ayrılık Çeşmesi and wander uphill through Karakolhane Street free of tourist crowds.",
+        "photo": "Shoot the giant building-side murals framed down narrow residential streets lined with tangled overhead wires.",
+        "history": "Named after the four windmills built here in the late 1700s to mill flour for the Ottoman capital.",
+        "fact": "Many of the five-story murals were painted during the Mural Istanbul street-art festival using cherry-picker cranes."
+      },
+      {
+        "id": "kadikoy-halil-lahmacun",
+        "name": "Kadıköy Market & Halil Lahmacun",
+        "badge": "Fixed-Price Food",
+        "rating": "4.7 ★",
+        "summary": "Bustling, tout-free Asian-side produce market where Halil turns out paper-thin, wood-fired lahmacun topped with spiced minced lamb.",
+        "menu": [
+          "2x Crisp lahmacun",
+          "Fresh parsley & lemon"
+        ],
+        "lat": 40.9904,
+        "lng": 29.0249,
+        "tip": "Closed Mondays; pile flat-leaf parsley and a squeeze of lemon down the center, roll it up like a cigar, and eat it hot.",
+        "photo": "Capture the golden blistered lahmacun edges emerging from the brick oven onto copper trays.",
+        "history": "Kadıköy's historic market grid grew around the ancient Greek colony of Chalcedon—founded 17 years before Byzantium.",
+        "fact": "Ancient Greeks called Chalcedon 'The City of the Blind' because its founders overlooked the Golden Horn peninsula across the water."
+      },
+      {
+        "id": "basta-street-food",
+        "name": "Basta! Street Food Bar",
+        "badge": "Chef Dürüm",
+        "rating": "4.8 ★",
+        "summary": "Two minutes from Halil—French-trained chefs serving slow-braised lamb shoulder wraps and velvety spiced hummus.",
+        "menu": [
+          "Slow-cooked lamb dürüm",
+          "Spiced hummus"
+        ],
+        "lat": 40.9896,
+        "lng": 29.0258,
+        "tip": "Split one lamb dürüm and a side of hummus so you keep plenty of room for courtyard wine and İskender dinner later.",
+        "photo": "Shoot the toasted lavash wrap sliced in half to show the tender braised lamb and pickled red onions.",
+        "history": "Founded by two alumni of Michelin-starred Paris kitchens who wanted to elevate humble Turkish street wraps.",
+        "fact": "Their flatbreads are baked fresh daily and crisped on the plancha right before wrapping."
+      },
+      {
+        "id": "akmar-tombili",
+        "name": "Akmar Pasajı & Kedi Tombili Statue",
+        "badge": "Cult & Cats",
+        "rating": "4.8 ★",
+        "summary": "Kadıköy's underground heavy-metal and secondhand book arcade followed by the famous bronze statue of Tombili the lounging street cat.",
+        "menu": [
+          "Vintage Turkish cassettes",
+          "Patting local cats"
+        ],
+        "lat": 40.9866,
+        "lng": 29.0352,
+        "tip": "Cut through Akmar Pasajı first for old books and metal tees, then stroll or take a 5-minute taxi to Güleç Çıkmazı to meet Tombili.",
+        "photo": "Snap the bronze cat reclining elbow-on-curb—usually accompanied by real neighborhood cats waiting nearby for pats.",
+        "history": "Tombili became a global internet icon after a photo of him casually leaning against a Zühtüpaşa curb went viral in 2016.",
+        "fact": "After Tombili passed away, over 17,000 locals petitioned the municipality to unveil his bronze statue on World Animal Day."
+      },
+      {
+        "id": "moda-viktor-levi",
+        "name": "Moda Tea Garden & Viktor Levi Wine Courtyard",
+        "badge": "Golden Hour",
+        "rating": "4.7 ★",
+        "summary": "Leafy seaside çay overlooking the Marmara followed by a vine-covered courtyard wine house before the golden-hour ferry back.",
+        "menu": [
+          "Pot of çay",
+          "Vişne sour cherry wine",
+          "Bursa Kebapcisi finale"
+        ],
+        "lat": 40.9844,
+        "lng": 29.0251,
+        "tip": "Sip a glass of Viktor Levi's house vişne şarabı (sour cherry wine) in the garden, catch the ~6:50 PM ferry back to Karaköy, and finish with 1956 İskender Kebap.",
+        "photo": "Frame the fairy-lit vine canopy in Viktor Levi's courtyard or the golden-hour ferry wake crossing back toward Europe.",
+        "history": "Viktor Levi began importing Aegean island wines to Kadıköy in 1914, bottling fruit and dry Turkish varietals in this cellar.",
+        "fact": "On 5 May, Kadıköy's streets buzz with Hıdırellez—Turkey's UNESCO-listed spring festival celebrating nature's awakening."
+      }
+    ]
+  },
+  {
+    "id": "chisinau-wine-ig-dress",
+    "city": "Chișinău",
+    "title": "Chișinău: Wine, Brutalism & Designer Dress Walk",
+    "pins": [
+      {
+        "id": "chisinau-water-tower",
+        "name": "Chișinău Water Tower (City History Museum)",
+        "badge": "360° Lookout",
+        "rating": "4.6 ★",
+        "summary": "1892 red-brick and limestone watchtower with four compact floors of local oddities leading to a glass-walled city panorama.",
+        "menu": [
+          "~10 MDL cash entry",
+          "Octagonal gallery"
+        ],
+        "lat": 47.0189,
+        "lng": 28.8211,
+        "tip": "Open Tue–Sat 10:00 AM–6:00 PM (closed Sun–Mon; carry ~10 MDL cash)—an easy walk from Zentrum ApartHotel to start the morning.",
+        "photo": "Shoot through the octagonal timber upper gallery windows framing Valea Morilor's treetops and Chișinău's skyline.",
+        "history": "Designed by famed architect Alexander Bernardazzi in 1892 to launch Chișinău's first municipal water system.",
+        "fact": "After surviving 1940 and 1977 earthquakes, the upper wooden belvedere was restored as a fire lookout and museum."
+      },
+      {
+        "id": "valea-morilor-little-prince",
+        "name": "Valea Morilor Cascade & The Little Prince",
+        "badge": "11cm Statue",
+        "rating": "4.7 ★",
+        "summary": "Monumental Soviet lakeside staircase leading down to Moldova's smallest statue—an 11 cm bronze Little Prince on the railing.",
+        "menu": [
+          "Lakeside stroll",
+          "Knitted outfit check"
+        ],
+        "lat": 47.0175,
+        "lng": 28.8165,
+        "tip": "Walk halfway along the lakeside metal fence toward the beach and scan the top spheres—locals often knit him tiny seasonal sweaters.",
+        "photo": "Use portrait mode close-up on the tiny 11 cm bronze Little Prince with the shimmering Valea Morilor lake blurred behind him.",
+        "history": "The 218-step granite cascade staircase was built in the 1950s as a centerpiece of Soviet civic park landscaping.",
+        "fact": "Sculptor Igor Udushlivii replaced one plain metal fence ball with the tiny Little Prince figurine in 2018."
+      },
+      {
+        "id": "negruzzi-mosaic-national",
+        "name": "Negruzzi Soviet Mosaic & Hotelul Național",
+        "badge": "Brutalist IG",
+        "rating": "4.5 ★",
+        "summary": "Colorful Soviet-era ceramic wall mosaic rescued by local protests beside the towering, mural-covered 17-story Hotelul Național.",
+        "menu": [
+          "Street-art photos",
+          "Urban exploring"
+        ],
+        "lat": 47.0148,
+        "lng": 28.8475,
+        "tip": "Admire both from the street perimeter—Hotelul Național is best photographed safely from the outside.",
+        "photo": "Frame the vivid socialist-modernist tile geometry against the massive concrete grid of the abandoned Intourist tower.",
+        "history": "Hotelul Național opened in 1978 as a flagship Soviet Intourist hotel overlooking Ștefan cel Mare Boulevard.",
+        "fact": "When developers threatened to demolish the Negruzzi mosaic panel, public outcry forced them to relocate and preserve it intact."
+      },
+      {
+        "id": "propaganda-cafe",
+        "name": "Propaganda Café",
+        "badge": "Retro Lunch",
+        "rating": "4.7 ★",
+        "summary": "Atmospheric dining room styled like a nostalgic 1970s Soviet apartment, packed with vintage radios, carpets, and hearty Moldovan plates.",
+        "menu": [
+          "Plăcintă pastries",
+          "Mămăligă & bryndza",
+          "House compote"
+        ],
+        "lat": 47.0221,
+        "lng": 28.8318,
+        "tip": "Book or arrive around 1:30 PM for lunch and wander between the themed rooms—every corner looks like a film set.",
+        "photo": "Shoot the Velvet-and-lace living-room booths surrounded by antique rotary phones, vinyl records, and Soviet posters.",
+        "history": "Created by local restaurateurs blending irony and nostalgia with classic Bessarabian home cooking.",
+        "fact": "Much of the vintage furniture and memorabilia was sourced from local families and Chișinău's weekend flea market."
+      },
+      {
+        "id": "moda-din-inima",
+        "name": "Moda 'Din Inimă' (Ștefan cel Mare 83)",
+        "badge": "Dress Hub",
+        "rating": "4.7 ★",
+        "summary": "Multi-brand flagship showcasing homegrown Moldovan fashion labels under one roof—right in the A$65–$145 dress sweet spot.",
+        "menu": [
+          "Georgette (~1,700 MDL)",
+          "Katya Gri & Sekana",
+          "Dresses from ~800 MDL"
+        ],
+        "lat": 47.0235,
+        "lng": 28.8362,
+        "tip": "Go on Saturday rather than Sunday 9 May (Victory Day / Europe Day public holiday closures) to browse 30+ local Moldovan designers in one stop.",
+        "photo": "Capture clean architectural racks of contemporary Moldovan linen and silk-blend dresses along Ștefan cel Mare.",
+        "history": "Launched under Moldova's 'From the Heart' (Din Inimă) campaign to spotlight local garment studios beyond European export manufacturing.",
+        "fact": "Moldova's textile ateliers produce for major European luxury houses, giving domestic labels high tailoring quality at local prices."
+      },
+      {
+        "id": "alina-bradu-julia-allert",
+        "name": "Alina Bradu & Julia Allert (Sale Rack Peek)",
+        "badge": "Designer Style",
+        "rating": "4.7 ★",
+        "summary": "Two standout Chișinău ateliers: Alina Bradu's modern embroidered silhouettes and Julia Allert's sharp architectural cuts.",
+        "menu": [
+          "Embroidered midi (~1,800 MDL)",
+          "Julia Allert sale rack"
+        ],
+        "lat": 47.0249,
+        "lng": 28.8331,
+        "tip": "Check Alina Bradu on Ștefan cel Mare first, then duck around to Strada Mihai Eminescu 39 for a 5-minute look at Julia Allert's seasonal markdowns.",
+        "photo": "Shoot the intricate modern geometric embroidery details inspired by traditional Bessarabian folk blouses (ie).",
+        "history": "Alina Bradu helped spark Moldova's contemporary ethno-chic revival, while Julia Allert became a staple at Eastern European fashion weeks.",
+        "fact": "Traditional Moldovan blouse motifs encode regional village origins in their sleeve stitch patterns."
+      },
+      {
+        "id": "carpe-diem-wine-bar",
+        "name": "Carpe Diem Wine Shop & Bar",
+        "badge": "Dry Wine Flight",
+        "rating": "4.8 ★",
+        "summary": "Chișinău's premier boutique wine bar for tasting flights of small-batch dry Moldovan varietals in the historic center.",
+        "menu": [
+          "Fetească Albă (dry white)",
+          "Rară Neagră (dry red)",
+          "Winemaker flight"
+        ],
+        "lat": 47.0268,
+        "lng": 28.8289,
+        "tip": "Ask owner Ion Luca or the sommelier for a 3-glass dry indigenous flight featuring crisp Fetească Albă and velvety Rară Neagră.",
+        "photo": "Line up three tasting glasses beside dark local Moldovan bottles on the warm wooden tasting table.",
+        "history": "Founded by winemaker Ion Luca to champion independent family wineries over mass-market bulk exports.",
+        "fact": "Moldova has the highest density of vineyards per capita in the world, with winemaking dating back over 5,000 years."
+      }
+    ]
+  }
+];
+
+  let packs = [];
+  let visited = {};
+  let activePack = null;
+  let settings = {
+    lenses: { tip: true, photo: true, history: true, fact: true },
+    voiceName: '',
+    delivery: 'audio',
+    radius: 60,
+    rate: 1.0
+  };
+  let walkMode = 'demo';
+  let demoIndex = -1;
+  let currentPin = null;
+  let activeTab = 'tip';
+  let map = null;
+  let markers = [];
+  let userMarker = null;
+  let userCoords = null;
+  let watchId = null;
+  let wakeLock = null;
+  let audioCtx = null;
+  let audioEl = null;
+  let speechQueue = [];
+  let isSpeaking = false;
+  let isPaused = false;
+  let manualTabOverride = false;
+  let openMenuPackId = null;
+  let pendingDeleteId = null;
+  let pendingReset = false;
+  let upNextQueue = [];
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function detectWebView() {
+    const ua = navigator.userAgent || '';
+    const isWV = /wv|FBAN|FBAV|Instagram|Reddit|GSA\//i.test(ua) || !('speechSynthesis' in window);
+    if (isWV) $('webview-banner').style.display = 'block';
+  }
+
+  function loadStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      packs = Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(DEMO_PACKS));
+    } catch { packs = JSON.parse(JSON.stringify(DEMO_PACKS)); }
+    try { visited = JSON.parse(localStorage.getItem(VISITED_KEY)) || {}; } catch { visited = {}; }
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (s && s.lenses) settings = { ...settings, ...s, lenses: { ...settings.lenses, ...s.lenses } };
+    } catch {}
+  }
+
+  function saveStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(packs));
+    localStorage.setItem(VISITED_KEY, JSON.stringify(visited));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  function syncSettingsUI() {
+    document.querySelectorAll('.lens-toggle').forEach(btn => {
+      const on = !!settings.lenses[btn.dataset.lens];
+      btn.classList.toggle('on', on);
+      btn.lastElementChild.textContent = on ? 'ON' : 'OFF';
+    });
+    document.querySelectorAll('.seg-pills').forEach(group => {
+      const key = group.dataset.setting;
+      group.querySelectorAll('.seg-pill').forEach(pill => {
+        const val = (key === 'delivery') ? pill.dataset.val : Number(pill.dataset.val);
+        pill.classList.toggle('active', settings[key] === val);
+      });
+    });
+    if ($('device-voice-select')) $('device-voice-select').value = settings.voiceName || '';
+    const delLabel = settings.delivery === 'audio' ? 'Audio' : 'Silent';
+    $('settings-summary').textContent = `${delLabel} · ${settings.radius}m · ${settings.rate}× ▾`;
+  }
+
+  function encodePack(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodePack(str) {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function sanitizeJsonText(raw) {
+    return String(raw || '')
+      .replace(/^\s*```(?:json)?\s*/i, '')
+      .replace(/\s*```\s*$/i, '')
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
+  }
+
+  function validateAndNormalizePack(input) {
+    const obj = Array.isArray(input) ? input[0] : (input && Array.isArray(input.packs) ? input.packs[0] : input);
+    if (!obj || typeof obj !== 'object') return { error: 'JSON root must be an object' };
+    const rawPins = Array.isArray(obj.pins) ? obj.pins : (Array.isArray(obj.stops) ? obj.stops : null);
+    if (!obj.title || typeof obj.title !== 'string') return { error: 'Missing "title" field' };
+    if (!Array.isArray(rawPins) || !rawPins.length) return { error: 'Missing non-empty "pins" array' };
+
+    const pins = [];
+    for (let i = 0; i < rawPins.length; i++) {
+      const p = rawPins[i] || {};
+      const L = (p.lenses && typeof p.lenses === 'object') ? p.lenses : {};
+      const name = String(p.name || `Stop ${i + 1}`).trim();
+      const lat = Number(p.lat);
+      const lng = Number(p.lng);
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+        return { error: `Invalid lat/lng on "${name}"` };
+      }
+      pins.push({
+        id: String(p.id || `stop-${i + 1}`),
+        name,
+        badge: p.badge || '',
+        rating: p.rating || '',
+        summary: p.summary || '',
+        menu: Array.isArray(p.menu) ? p.menu : (Array.isArray(p.menu_highlights) ? p.menu_highlights : []),
+        lat,
+        lng,
+        audio_url: p.audio_url || p.audioUrl || '',
+        tip: p.tip || L.tip || L.Tip || p.script || '',
+        photo: p.photo || L.photo || L.Photo || '',
+        history: p.history || L.history || L.History || '',
+        fact: p.fact || p.fun_fact || p.funFact || L.fact || L.Fact || L.fun_fact || L.funFact || L['Fun Fact'] || ''
+      });
+    }
+    return {
+      pack: {
+        id: String(obj.id || 'pack-' + Date.now()),
+        city: String(obj.city || 'Walk'),
+        title: obj.title.trim(),
+        pins
+      }
+    };
+  }
+
+  function safeCopyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  }
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch {}
+  }
+
+  function playChime() {
+    try {
+      unlockAudio();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.001, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.11 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.38);
+      });
+    } catch {}
+  }
+
+  function populateDeviceVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const sel = $('device-voice-select');
+    if (!sel) return;
+    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+    const current = settings.voiceName || '';
+    sel.innerHTML = '<option value="">Auto (Best UK English)</option>';
+    voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name.replace(/Google |Microsoft /i, '')} (${v.lang})`;
+      sel.appendChild(opt);
+    });
+    sel.value = current;
+  }
+
+  function pickBestVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (settings.voiceName) {
+      const chosen = voices.find(v => v.name === settings.voiceName);
+      if (chosen) return chosen;
+    }
+    const gb = voices.filter(v => /^en[-_]GB/i.test(v.lang));
+    const gbFemale = gb.find(v => /female|libby|sonia|serena|kate|martha|voice ii|susan/i.test(v.name));
+    if (gbFemale) return gbFemale;
+    if (gb.length) return gb[0];
+    const en = voices.filter(v => /^en/i.test(v.lang));
+    return en.find(v => /natural|neural|google/i.test(v.name)) || en[0] || voices[0] || null;
+  }
+
+  function updatePauseBtn() {
+    const btn = $('btn-pause-audio');
+    if (!btn) return;
+    btn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+  }
+
+  function stopSpeech() {
+    speechQueue = [];
+    isSpeaking = false;
+    isPaused = false;
+    updatePauseBtn();
+    if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  function togglePauseSpeech() {
+    if (audioEl && !audioEl.ended && audioEl.src) {
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+        isPaused = false; isSpeaking = true;
+      } else {
+        audioEl.pause();
+        isPaused = true; isSpeaking = false;
+      }
+      updatePauseBtn();
+      return;
+    }
+    if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.paused)) {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        isPaused = false; isSpeaking = true;
+      } else {
+        window.speechSynthesis.pause();
+        isPaused = true; isSpeaking = false;
+      }
+      updatePauseBtn();
+    }
+  }
+
+  function speakTtsFallback(pin) {
+    if (!('speechSynthesis' in window)) return;
+    const items = [{ lens: null, text: pin.name }];
+    LENS_ORDER.forEach(lens => {
+      if (settings.lenses[lens] && pin[lens]) items.push({ lens, text: pin[lens] });
+    });
+    speechQueue = items;
+    runSpeechQueue();
+  }
+
+  async function canPlayAudioUrl(url) {
+    if (!url) return false;
+    if (navigator.onLine) return true;
+    try {
+      if ('caches' in window) {
+        const match = await caches.match(url);
+        return !!match;
+      }
+    } catch {}
+    return false;
+  }
+
+  async function speakPin(pin) {
+    stopSpeech();
+    if (settings.delivery !== 'audio') return;
+    playChime();
+
+    if (pin.audio_url && await canPlayAudioUrl(pin.audio_url)) {
+      isSpeaking = true;
+      if (!audioEl) audioEl = new Audio();
+      audioEl.playbackRate = settings.rate;
+      audioEl.src = pin.audio_url;
+      audioEl.onended = () => { isSpeaking = false; isPaused = false; updatePauseBtn(); };
+      audioEl.onerror = () => { isSpeaking = false; speakTtsFallback(pin); };
+      audioEl.play().catch(() => { isSpeaking = false; speakTtsFallback(pin); });
+      return;
+    }
+    speakTtsFallback(pin);
+  }
+
+  function runSpeechQueue() {
+    if (!speechQueue.length || !('speechSynthesis' in window)) { isSpeaking = false; isPaused = false; updatePauseBtn(); return; }
+    isSpeaking = true;
+    const item = speechQueue.shift();
+    if (item.lens && !manualTabOverride) selectTab(item.lens, false);
+    const u = new SpeechSynthesisUtterance(item.text);
+    const v = pickBestVoice();
+    if (v) u.voice = v;
+    u.rate = settings.rate;
+    u.onend = () => { if (isSpeaking && !isPaused) runSpeechQueue(); };
+    u.onerror = () => { isSpeaking = false; isPaused = false; updatePauseBtn(); };
+    window.speechSynthesis.speak(u);
+  }
+
+  async function requestWakeLock() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('screen-walk').classList.contains('active')) requestWakeLock();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (openMenuPackId && !e.target.closest('.card-menu') && !e.target.closest('.kebab-btn')) {
+      openMenuPackId = null; pendingDeleteId = null; renderPacks();
+    }
+  });
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderPacks() {
+    const list = $('pack-list');
+    list.innerHTML = '';
+
+    if (!packs.length) {
+      list.innerHTML = `
+        <div style="text-align:center;padding:36px 16px;color:var(--muted);">
+          <p style="margin-bottom:14px;">No trip packs saved yet.</p>
+          <button id="btn-restore-demos" class="btn-primary">Restore Shinjuku Demo</button>
+        </div>`;
+      $('btn-restore-demos').onclick = () => {
+        packs = JSON.parse(JSON.stringify(DEMO_PACKS));
+        saveStorage(); renderPacks(); showToast('Shinjuku demo restored!');
+      };
+      return;
+    }
+
+    packs.forEach(pack => {
+      const vCount = (pack.pins || []).filter(p => visited[pack.id + ':' + p.id]).length;
+      const card = document.createElement('div');
+      card.className = 'pack-card';
+      const menuOpen = openMenuPackId === pack.id;
+      const isConfirm = pendingDeleteId === pack.id;
+
+      card.innerHTML = `
+        <div class="pack-row-1">
+          <span class="city-pill">${escapeHtml(pack.city || 'Walk')}</span>
+          <div class="pack-row-1-right">
+            <span class="visited-pill">${vCount}/${pack.pins.length} visited</span>
+            <button class="kebab-btn ${menuOpen ? 'open' : ''}" aria-label="Pack options">⋮</button>
+          </div>
+        </div>
+        <div class="pack-row-2">
+          <h3 class="pack-title serif">${escapeHtml(pack.title)}</h3>
+          <span class="pack-meta">${pack.pins.length} stops · Tap to walk</span>
+        </div>
+        <div class="card-menu ${menuOpen ? 'open' : ''}">
+          <button class="card-menu-item btn-share-link">🔗 Copy Magic Link</button>
+          <button class="card-menu-item btn-copy-json">📋 Copy JSON</button>
+          <button class="card-menu-item danger ${isConfirm ? 'confirm' : ''} btn-del-pack">${isConfirm ? 'Confirm Delete?' : '🗑️ Delete Pack'}</button>
+        </div>
+      `;
+
+      card.onclick = (e) => {
+        if (e.target.closest('button') || e.target.closest('.card-menu')) return;
+        openMenuPackId = null; pendingDeleteId = null; openSetup(pack);
+      };
+      card.querySelector('.kebab-btn').onclick = (e) => {
+        e.stopPropagation(); openMenuPackId = menuOpen ? null : pack.id; pendingDeleteId = null; renderPacks();
+      };
+      card.querySelector('.btn-share-link').onclick = (e) => {
+        e.stopPropagation();
+        const url = window.location.origin + window.location.pathname + '#pack=' + encodePack(pack);
+        openMenuPackId = null; renderPacks();
+        const warn = url.length > 2000 ? ' (Long URL—use Copy JSON if SMS clips)' : '';
+        safeCopyText(url).then(ok => showToast(ok ? 'Magic Link copied!' + warn : 'Could not copy link'));
+      };
+      card.querySelector('.btn-copy-json').onclick = (e) => {
+        e.stopPropagation();
+        openMenuPackId = null; renderPacks();
+        safeCopyText(JSON.stringify(pack, null, 2)).then(ok => showToast(ok ? 'JSON copied!' : 'Could not copy JSON'));
+      };
+      card.querySelector('.btn-del-pack').onclick = (e) => {
+        e.stopPropagation();
+        if (pendingDeleteId === pack.id) {
+          packs = packs.filter(p => p.id !== pack.id);
+          pendingDeleteId = null; openMenuPackId = null; saveStorage(); renderPacks(); showToast('Pack deleted');
+        } else {
+          pendingDeleteId = pack.id; renderPacks();
+        }
+      };
+      list.appendChild(card);
+    });
+  }
+
+  function renderStopsPreview() {
+    const box = $('stops-preview');
+    box.innerHTML = '';
+    if (!activePack) return;
+    activePack.pins.forEach((pin, i) => {
+      const done = !!visited[activePack.id + ':' + pin.id];
+      const tag = pin.rating || pin.badge || (done ? '✓' : '');
+      const row = document.createElement('div');
+      row.className = 'stop-row';
+      row.innerHTML = `
+        <div class="stop-row-left">
+          <span class="stop-num">${i + 1}</span>
+          <span class="stop-name">${escapeHtml(pin.name)}</span>
+        </div>
+        ${tag ? `<span class="stop-meta-tag">${escapeHtml(tag)}</span>` : ''}
+      `;
+      box.appendChild(row);
+    });
+  }
+
+  function openSetup(pack) {
+    activePack = pack;
+    pendingReset = false;
+    $('btn-reset-visited').classList.remove('confirm');
+    $('btn-reset-visited').textContent = '↺ Reset Pins';
+    $('settings-drawer').classList.remove('open');
+    $('setup-title').textContent = pack.title;
+    $('setup-sub').textContent = `${pack.city} · ${pack.pins.length} stops`;
+    syncSettingsUI();
+    renderStopsPreview();
+    showScreen('screen-setup');
+  }
+
+  $('btn-toggle-settings').onclick = () => $('settings-drawer').classList.toggle('open');
+  document.querySelectorAll('.lens-toggle').forEach(btn => {
+    btn.onclick = () => { settings.lenses[btn.dataset.lens] = !settings.lenses[btn.dataset.lens]; saveStorage(); syncSettingsUI(); };
+  });
+  document.querySelectorAll('.seg-pills').forEach(group => {
+    const key = group.dataset.setting;
+    group.querySelectorAll('.seg-pill').forEach(pill => {
+      pill.onclick = () => {
+        settings[key] = (key === 'delivery') ? pill.dataset.val : Number(pill.dataset.val);
+        saveStorage(); syncSettingsUI();
+      };
+    });
+  });
+  $('device-voice-select').onchange = (e) => { settings.voiceName = e.target.value; saveStorage(); };
+  $('btn-setup-back').onclick = () => { stopSpeech(); renderPacks(); showScreen('screen-home'); };
+  $('btn-test-voice').onclick = () => {
+    unlockAudio(); stopSpeech(); playChime();
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance('PocketLore is ready.');
+      const v = pickBestVoice(); if (v) u.voice = v; u.rate = settings.rate;
+      window.speechSynthesis.speak(u);
+    }
+  };
+  $('btn-reset-visited').onclick = () => {
+    if (!activePack) return;
+    if (!pendingReset) {
+      pendingReset = true; $('btn-reset-visited').classList.add('confirm'); $('btn-reset-visited').textContent = 'Confirm Reset?';
+      setTimeout(() => { if (pendingReset) { pendingReset = false; $('btn-reset-visited').classList.remove('confirm'); $('btn-reset-visited').textContent = '↺ Reset Pins'; } }, 3000);
+      return;
+    }
+    pendingReset = false; $('btn-reset-visited').classList.remove('confirm'); $('btn-reset-visited').textContent = '↺ Reset Pins';
+    activePack.pins.forEach(p => delete visited[activePack.id + ':' + p.id]);
+    saveStorage(); renderStopsPreview(); showToast('Pins reset');
+  };
+
+  function startWalk(mode) {
+    unlockAudio(); walkMode = mode; demoIndex = -1; currentPin = null; upNextQueue = [];
+    $('btn-upnext').style.display = 'none';
+    $('btn-directions').style.display = 'none';
+    $('food-summary').classList.remove('visible');
+    $('walk-pack-name').textContent = activePack.title;
+    $('walk-mode-badge').textContent = mode === 'demo' ? 'DEMO' : 'LIVE GPS';
+    $('btn-next-pin').style.display = mode === 'demo' ? 'block' : 'none';
+    $('pin-title').textContent = mode === 'demo' ? 'Tap "Next Pin"' : 'Listening for nearby pins…';
+    $('pin-dist').textContent = '—';
+    $('lens-content').innerHTML = mode === 'demo'
+      ? 'Press <strong>Next Pin</strong> or tap any pin on the map.'
+      : `GPS active (${settings.radius}m trigger radius). Walk toward any pin on the map.`;
+    showScreen('screen-walk');
+    requestWakeLock();
+    initMap();
+    if (mode === 'gps') startGpsTracking();
+  }
+
+  function refreshMapPinStyles() {
+    if (!activePack || !markers.length) return;
+    activePack.pins.forEach((pin, idx) => {
+      const m = markers[idx];
+      if (!m) return;
+      const isCurrent = currentPin && currentPin.id === pin.id;
+      const isDone = !!visited[activePack.id + ':' + pin.id];
+      m.setStyle({
+        radius: isCurrent ? 10 : 8,
+        color: isCurrent ? '#FFFFFF' : '#071A21',
+        weight: isCurrent ? 3 : 2,
+        fillColor: isCurrent ? '#F5A623' : (isDone ? '#34D399' : '#F5A623'),
+        fillOpacity: isDone && !isCurrent ? 0.65 : 0.95
+      });
+      if (isCurrent) m.bringToFront();
+    });
+  }
+
+  function initMap() {
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    }
+    markers.forEach(m => map.removeLayer(m)); markers = [];
+    if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+    userCoords = null;
+    const bounds = [];
+    activePack.pins.forEach((pin, idx) => {
+      const isDone = !!visited[activePack.id + ':' + pin.id];
+      const m = L.circleMarker([pin.lat, pin.lng], {
+        radius: 8, color: '#071A21', weight: 2,
+        fillColor: isDone ? '#34D399' : '#F5A623',
+        fillOpacity: isDone ? 0.65 : 0.95
+      }).addTo(map);
+      m.on('click', () => { demoIndex = idx; triggerPin(pin, 0); });
+      markers.push(m); bounds.push([pin.lat, pin.lng]);
+    });
+    setTimeout(() => { map.invalidateSize(); if (bounds.length) map.fitBounds(bounds, { padding: [26, 26], maxZoom: 16 }); }, 120);
+  }
+
+  function renderFoodSummary(pin) {
+    const box = $('food-summary');
+    const badgeEl = $('food-badge');
+    const ratingEl = $('food-rating');
+    const sumEl = $('food-summary-text');
+    const menuEl = $('food-menu-text');
+
+    const hasAny = pin.badge || pin.rating || pin.summary || (pin.menu && pin.menu.length);
+    box.classList.toggle('visible', !!hasAny);
+    if (!hasAny) return;
+
+    badgeEl.style.display = pin.badge ? 'inline-block' : 'none';
+    badgeEl.textContent = pin.badge || '';
+    ratingEl.style.display = pin.rating ? 'inline-block' : 'none';
+    ratingEl.textContent = pin.rating || '';
+    sumEl.textContent = pin.summary || '';
+    menuEl.textContent = (pin.menu && pin.menu.length) ? `Menu highlights: ${pin.menu.join(' · ')}` : '';
+  }
+
+  function triggerPin(pin, distMeters) {
+    currentPin = pin;
+    visited[activePack.id + ':' + pin.id] = true;
+    saveStorage();
+    renderFoodSummary(pin);
+
+    $('pin-title').textContent = pin.name;
+    $('pin-dist').textContent = distMeters === 0 ? 'Arrived' : `${Math.round(distMeters)}m away`;
+    if (Number.isFinite(pin.lat) && Number.isFinite(pin.lng)) {
+      $('btn-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${pin.lat},${pin.lng}&travelmode=walking`;
+      $('btn-directions').style.display = 'inline-block';
+    } else {
+      $('btn-directions').style.display = 'none';
+    }
+    $('gps-status').textContent = `At: ${pin.name}`;
+
+    if (map) {
+      map.setView([pin.lat, pin.lng], 16, { animate: true });
+      refreshMapPinStyles();
+    }
+
+    manualTabOverride = false;
+    const firstEnabled = LENS_ORDER.find(l => settings.lenses[l] && pin[l]) || 'tip';
+    selectTab(firstEnabled, false);
+    speakPin(pin);
+  }
+
+  function selectTab(lens, isManual = true) {
+    if (isManual) manualTabOverride = true;
+    activeTab = lens;
+    document.querySelectorAll('.lens-tab').forEach(t => {
+      const l = t.dataset.lens;
+      t.classList.toggle('active', l === lens);
+      t.classList.toggle('disabled', !settings.lenses[l]);
+    });
+    if (currentPin) $('lens-content').textContent = currentPin[lens] || 'No notes for this lens at this stop.';
+  }
+
+  document.querySelectorAll('.lens-tab').forEach(t => { t.onclick = () => selectTab(t.dataset.lens, true); });
+  $('btn-start-demo').onclick = () => startWalk('demo');
+  $('btn-start-gps').onclick = () => startWalk('gps');
+  $('btn-next-pin').onclick = () => {
+    unlockAudio();
+    if (!activePack || !activePack.pins.length) return;
+    demoIndex = (demoIndex + 1) % activePack.pins.length;
+    triggerPin(activePack.pins[demoIndex], 0);
+  };
+  $('btn-replay').onclick = () => { if (currentPin) { manualTabOverride = false; unlockAudio(); speakPin(currentPin); } };
+  $('btn-pause-audio').onclick = () => togglePauseSpeech();
+  $('btn-stop-audio').onclick = () => stopSpeech();
+  $('btn-walk-exit').onclick = () => {
+    stopSpeech(); releaseWakeLock();
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    openSetup(activePack);
+  };
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000, toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function startGpsTracking() {
+    if (!('geolocation' in navigator)) { $('gps-status').textContent = 'GPS unavailable'; return; }
+    $('gps-status').textContent = 'Locating…';
+    watchId = navigator.geolocation.watchPosition(pos => {
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+      if (accuracy > 100) {
+        $('gps-status').textContent = `Weak GPS (±${Math.round(accuracy)}m) — waiting…`;
+        return;
+      }
+      userCoords = [lat, lng];
+      $('gps-status').textContent = `GPS locked (±${Math.round(accuracy)}m)`;
+      if (map) {
+        if (userMarker) userMarker.setLatLng(userCoords);
+        else userMarker = L.circleMarker(userCoords, { radius: 7, color: '#FFFFFF', weight: 2, fillColor: '#38BDF8', fillOpacity: 1 }).addTo(map);
+      }
+      const nearby = activePack.pins
+        .map((p, idx) => ({ pin: p, idx, dist: haversine(lat, lng, p.lat, p.lng) }))
+        .filter(x => x.dist <= settings.radius && !visited[activePack.id + ':' + x.pin.id])
+        .sort((a, b) => a.dist - b.dist);
+      if (nearby.length) {
+        if (!isSpeaking) { demoIndex = nearby[0].idx; triggerPin(nearby[0].pin, nearby[0].dist); upNextQueue = nearby.slice(1).map(x => x.pin); }
+        else upNextQueue = nearby.map(x => x.pin);
+        $('btn-upnext').style.display = upNextQueue.length ? 'inline-block' : 'none';
+      }
+    }, () => { $('gps-status').textContent = 'GPS permission needed'; }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }
+
+  $('btn-center-me').onclick = () => {
+    if (!map || !activePack) return;
+    if (userCoords) {
+      map.setView(userCoords, 16, { animate: true });
+      showToast('Centered on your GPS');
+    } else if (currentPin) {
+      map.setView([currentPin.lat, currentPin.lng], 16, { animate: true });
+    } else {
+      const bounds = activePack.pins.map(p => [p.lat, p.lng]);
+      if (bounds.length) map.fitBounds(bounds, { padding: [26, 26], maxZoom: 16 });
+    }
+  };
+
+  $('btn-walk-stops').onclick = () => {
+    if (!activePack) return;
+    const list = $('walk-stops-list');
+    list.innerHTML = '';
+    activePack.pins.forEach((pin, idx) => {
+      const isCurrent = currentPin && currentPin.id === pin.id;
+      const isDone = !!visited[activePack.id + ':' + pin.id];
+      const row = document.createElement('div');
+      row.className = 'stop-row';
+      row.style.cursor = 'pointer';
+      if (isCurrent) row.style.borderColor = 'var(--gold)';
+      row.innerHTML = `
+        <div class="stop-row-left">
+          <span class="stop-num" style="${isDone ? 'background:rgba(52,211,153,0.2);color:#34D399;' : ''}">${isDone ? '✓' : idx + 1}</span>
+          <span class="stop-name">${escapeHtml(pin.name)}</span>
+        </div>
+        <span class="stop-meta-tag">${isCurrent ? 'NOW' : (pin.badge || '')}</span>
+      `;
+      row.onclick = () => {
+        $('modal-walk-stops').classList.remove('open');
+        unlockAudio();
+        demoIndex = idx;
+        triggerPin(pin, 0);
+      };
+      list.appendChild(row);
+    });
+    $('modal-walk-stops').classList.add('open');
+  };
+
+  $('btn-upnext').onclick = () => {
+    if (!upNextQueue.length) return;
+    const next = upNextQueue.shift();
+    $('btn-upnext').style.display = upNextQueue.length ? 'inline-block' : 'none';
+    triggerPin(next, 0);
+  };
+
+  function getAiPrompt() {
+    const appUrl = window.location.origin + window.location.pathname;
+    return `Act as a PocketLore Walking Audio Guide builder. I am attaching a screenshot of my Google Maps saved list (or I will tell you a city and food vibe).
+
+1. Read every place shown (or pick 5-8 great walkable food/drink stops) with accurate lat/lng.
+2. Output a PocketLore JSON pack with keys: id, city, title, pins (each with id, name, badge, rating, summary, menu array, lat, lng, tip, photo, history, fact).
+3. Encode minified JSON as UTF-8 Base64URL and give me a clickable 1-Tap Magic Link FIRST:
+${appUrl}#pack=<BASE64URL>`;
+  }
+
+  $('btn-open-ai').onclick = () => {
+    const prompt = getAiPrompt();
+    $('ai-prompt-box').value = prompt;
+    $('modal-ai').classList.add('open');
+    safeCopyText(prompt).then(ok => {
+      $('ai-copy-status').textContent = ok ? 'Prompt copied to your clipboard!' : 'Select & copy the prompt below.';
+      if (!ok) $('ai-prompt-box').select();
+    });
+  };
+  $('btn-copy-ai').onclick = () => {
+    safeCopyText($('ai-prompt-box').value).then(ok => {
+      $('btn-copy-ai').textContent = ok ? 'Copied! ✓' : 'Select box above';
+      setTimeout(() => $('btn-copy-ai').textContent = 'Copy Prompt Again', 1800);
+    });
+  };
+
+  $('btn-open-add').onclick = () => { $('import-json-box').value = ''; $('modal-add').classList.add('open'); };
+  $('btn-paste-clipboard').onclick = async () => {
+    try {
+      const text = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : '';
+      if (text) { $('import-json-box').value = sanitizeJsonText(text); showToast('Pasted & cleaned! Tap Save Pack'); }
+      else showToast('Clipboard is empty');
+    } catch { showToast('Long-press the box to paste'); }
+  };
+
+  function saveImportedPack(rawObj) {
+    const res = validateAndNormalizePack(rawObj);
+    if (!res.pack) { showToast(res.error || 'Invalid Trip Pack format'); return null; }
+    const obj = res.pack;
+    const isUpdate = packs.some(p => p.id === obj.id);
+    packs = [obj, ...packs.filter(p => p.id !== obj.id)];
+    saveStorage(); renderPacks();
+    showToast(isUpdate ? `Updated "${obj.title}" (visited kept)!` : `Added "${obj.title}" (${obj.pins.length} stops)!`);
+    return obj;
+  }
+
+  $('btn-import-paste').onclick = () => {
+    const raw = sanitizeJsonText($('import-json-box').value);
+    if (!raw) { showToast('Paste JSON first'); return; }
+    const openB = (raw.match(/\{/g) || []).length;
+    const closeB = (raw.match(/\}/g) || []).length;
+    if (openB !== closeB) {
+      showToast(`Cut off JSON (${openB} "{" vs ${closeB} "}")—use File import`);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (saveImportedPack(parsed)) $('modal-add').classList.remove('open');
+    } catch { showToast('Invalid JSON syntax—use File import'); }
+  };
+
+  $('btn-merge-demos').onclick = () => {
+    const custom = packs.filter(p => !DEMO_PACKS.some(d => d.id === p.id));
+    packs = [...JSON.parse(JSON.stringify(DEMO_PACKS)), ...custom];
+    saveStorage(); renderPacks();
+    $('modal-add').classList.remove('open');
+    showToast(`Loaded ${DEMO_PACKS.length} showcase walks!`);
+  };
+
+  $('btn-backup-copy').onclick = () => {
+    const payload = JSON.stringify({ exported_at: new Date().toISOString(), packs }, null, 2);
+    safeCopyText(payload).then(ok => showToast(ok ? `Copied ${packs.length} packs backup!` : 'Could not copy backup'));
+  };
+  $('btn-backup-download').onclick = () => {
+    try {
+      const payload = JSON.stringify({ exported_at: new Date().toISOString(), packs }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pocketlore-backup-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Downloaded PocketLore backup!');
+    } catch { showToast('Download not supported here'); }
+  };
+
+  $('import-file-input').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(sanitizeJsonText(reader.result));
+        if (saveImportedPack(parsed)) $('modal-add').classList.remove('open');
+      } catch { showToast('Could not read .json file'); }
+    };
+    reader.readAsText(file);
+  };
+
+  document.querySelectorAll('[data-close]').forEach(btn => { btn.onclick = () => $(btn.dataset.close).classList.remove('open'); });
+  document.querySelectorAll('.modal-backdrop').forEach(bg => { bg.onclick = (e) => { if (e.target === bg) bg.classList.remove('open'); }; });
+
+  function checkMagicLink() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#pack=')) return;
+    try {
+      const pack = saveImportedPack(decodePack(hash.slice(6)));
+      if (pack) {
+        history.replaceState(null, '', window.location.pathname);
+        openSetup(pack);
+      }
+    } catch { showToast('Invalid or clipped Magic Link'); }
+  }
+
+  window.addEventListener('pagehide', () => { stopSpeech(); releaseWakeLock(); });
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = populateDeviceVoices;
+    populateDeviceVoices();
+  }
+  detectWebView();
+  loadStorage();
+  syncSettingsUI();
+  renderPacks();
+  checkMagicLink();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showToast('App updated—refreshing…');
+              setTimeout(() => window.location.reload(), 1200);
+            }
+          });
+        });
+      }).catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
