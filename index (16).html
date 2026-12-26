@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PocketLore — Walking Audio Guide</title>
+  <meta name="description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PocketLore — Human-First Walking Audio Guides" />
+  <meta property="og:description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta property="og:url" content="https://gingavitus-byte.github.io/pocketlore/" />
+  <meta property="og:image" content="https://gingavitus-byte.github.io/pocketlore/icon.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="PocketLore — Human-First Walking Audio Guides" />
+  <meta name="twitter:description" content="Free, offline-ready GPS walking audio guides. Turn any Google Maps list into a pocket audio tour and share it with one tap." />
+  <meta name="twitter:image" content="https://gingavitus-byte.github.io/pocketlore/icon.png" />
+  <meta name="theme-color" content="#071A21" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #071A21;
+      --bg-card: #0F2933;
+      --bg-elevated: #163744;
+      --border: rgba(244, 241, 234, 0.11);
+      --gold: #F5A623;
+      --gold-dim: rgba(245, 166, 35, 0.16);
+      --cream: #F4F1EA;
+      --muted: #9CB4BD;
+      --terracotta: #E87A5D;
+      --terra-dim: rgba(232, 122, 93, 0.16);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%; width: 100%;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    h1, h2, h3, .serif { font-family: 'Fraunces', Georgia, serif; }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      position: relative;
+      background: var(--bg-deep);
+    }
+
+    #webview-banner {
+      display: none;
+      background: var(--terra-dim);
+      border-bottom: 1px solid rgba(232, 122, 93, 0.4);
+      color: #FFD5C8;
+      font-size: 12px;
+      padding: 8px 12px;
+      text-align: center;
+      line-height: 1.35;
+      flex-shrink: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFD27D, var(--gold));
+      display: grid; place-items: center;
+      color: var(--bg-deep);
+      font-weight: 800; font-size: 14px;
+      box-shadow: 0 0 12px rgba(245, 166, 35, 0.35);
+    }
+    .brand-title { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: block; margin-top: -2px; }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+    .screen.active { display: flex; }
+
+    .pack-list {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .pack-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      cursor: pointer;
+    }
+    .pack-card:active { border-color: var(--gold); }
+    .pack-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pack-row-1-right { display: flex; align-items: center; gap: 6px; }
+    .city-pill {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--gold); background: var(--gold-dim); padding: 4px 9px; border-radius: 999px;
+    }
+    .visited-pill {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      background: var(--bg-elevated); padding: 4px 9px; border-radius: 999px;
+    }
+    .kebab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      border-radius: 8px; width: 30px; height: 28px; font-size: 17px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .kebab-btn.open { background: var(--bg-elevated); color: var(--cream); border-color: var(--border); }
+
+    .card-menu {
+      display: none; position: absolute; top: 46px; right: 14px; z-index: 50;
+      background: var(--bg-elevated); border: 1px solid rgba(244, 241, 234, 0.18);
+      border-radius: 12px; padding: 5px; min-width: 170px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55); flex-direction: column; gap: 2px;
+    }
+    .card-menu.open { display: flex; }
+    .card-menu-item {
+      background: transparent; border: none; color: var(--cream);
+      font-size: 13px; font-weight: 600; text-align: left;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .card-menu-item.danger { color: var(--terracotta); }
+    .card-menu-item.danger.confirm { background: var(--terracotta); color: var(--bg-deep); font-weight: 700; }
+
+    .pack-row-2 { display: flex; flex-direction: column; gap: 4px; }
+    .pack-title { margin: 0; font-size: 18px; line-height: 1.25; color: var(--cream); }
+    .pack-meta { font-size: 12px; color: var(--muted); }
+
+    .home-footer {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); background: var(--bg-deep); flex-shrink: 0;
+    }
+    .btn-primary {
+      background: var(--gold); color: var(--bg-deep); border: none; border-radius: 12px;
+      padding: 12px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-secondary {
+      background: var(--bg-elevated); color: var(--cream); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center;
+    }
+    .btn-secondary.confirm { background: var(--terracotta); color: var(--bg-deep); border-color: var(--terracotta); font-weight: 700; }
+
+    .setup-body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+    .setup-header h2 { margin: 0 0 2px; font-size: 20px; line-height: 1.2; }
+    .setup-header p { margin: 0; font-size: 12px; color: var(--muted); }
+    .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+
+    .lens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lens-toggle {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .lens-toggle.on { background: var(--gold-dim); border-color: var(--gold); color: var(--cream); }
+
+    .settings-drawer { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .settings-toggle-btn {
+      width: 100%; background: transparent; border: none; color: var(--cream);
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .settings-summary { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .settings-panel { display: none; padding: 10px 12px 12px; border-top: 1px solid var(--border); flex-direction: column; gap: 8px; }
+    .settings-drawer.open .settings-panel { display: flex; }
+
+    .seg-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .seg-label { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 58px; }
+    .seg-pills { display: flex; flex: 1; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .seg-pill { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 4px; border-radius: 7px; cursor: pointer; }
+    .seg-pill.active { background: var(--bg-elevated); color: var(--gold); }
+    .voice-select { flex: 1; background: var(--bg-deep); color: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; font-weight: 600; font-family: inherit; }
+
+    .stops-preview { display: flex; flex-direction: column; gap: 6px; }
+    .stop-row {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px;
+    }
+    .stop-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .stop-num { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-elevated); color: var(--gold); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+    .stop-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cream); font-weight: 500; }
+    .stop-meta-tag { color: var(--gold); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+    .setup-footer {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border); background: var(--bg-deep); flex-shrink: 0;
+    }
+    .setup-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    #map-wrap { position: relative; height: 36%; min-height: 170px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+    #map { width: 100%; height: 100%; background: #0c232c; }
+    .map-overlay-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 500; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .map-badge { pointer-events: auto; background: rgba(7, 26, 33, 0.9); border: 1px solid var(--border); color: var(--cream); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(6px); }
+    .upnext-pill { pointer-events: auto; display: none; background: var(--gold); color: var(--bg-deep); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: none; cursor: pointer; }
+
+    .walk-card { flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); min-height: 0; gap: 8px; }
+    .pin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .pin-head h3 { margin: 0; font-size: 17px; line-height: 1.2; }
+    .pin-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .pin-dist { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
+    .directions-link {
+      font-size: 11px; font-weight: 700; color: var(--cream);
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 8px; text-decoration: none; white-space: nowrap;
+    }
+
+    .food-summary {
+      display: none;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--cream);
+      flex-shrink: 0;
+    }
+    .food-summary.visible { display: flex; flex-direction: column; gap: 4px; }
+    .food-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .food-pill { font-size: 10.5px; font-weight: 700; color: var(--gold); background: var(--gold-dim); padding: 2px 7px; border-radius: 999px; }
+    .food-menu { color: var(--muted); font-size: 11.5px; }
+
+    .tab-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-shrink: 0; }
+    .lens-tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 9px; padding: 6px 2px; font-size: 11.5px; font-weight: 600; cursor: pointer; line-height: 1.15;
+    }
+    .lens-tab .tab-ico { font-size: 14px; line-height: 1; }
+    .lens-tab.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+    .lens-tab.disabled { opacity: 0.35; }
+
+    .lens-content-box {
+      flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; overflow-y: auto; font-size: 14px; line-height: 1.55; color: var(--cream);
+    }
+
+    .walk-controls { display: flex; gap: 8px; flex-shrink: 0; }
+    .walk-controls button { flex: 1; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(3, 12, 16, 0.82);
+      z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h3 { margin: 0; font-size: 19px; }
+    .close-x { background: var(--bg-elevated); color: var(--cream); border: 1px solid var(--border); border-radius: 8px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
+    textarea.code-box {
+      width: 100%; min-height: 110px; background: var(--bg-deep); color: var(--cream);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; resize: vertical;
+    }
+    .step-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--cream); display: flex; flex-direction: column; gap: 7px; }
+    .tip-note { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+    .tip-note strong { color: var(--cream); }
+
+    #toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--gold); color: var(--bg-deep); font-size: 13px; font-weight: 700;
+      padding: 9px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: all 0.25s; z-index: 10000; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="webview-banner">
+    For voice audio, open this link in <strong>Chrome</strong> or <strong>Safari</strong>.
+  </div>
+
+  <!-- HOME SCREEN -->
+  <section id="screen-home" class="screen active">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-dot">P</div>
+        <div>
+          <span class="brand-title serif">PocketLore</span>
+          <span class="brand-sub">Human-first walking audio guides</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="pack-list" class="pack-list"></div>
+
+    <div class="home-footer">
+      <button id="btn-open-ai" class="btn-primary">✨ Build with AI</button>
+      <button id="btn-open-add" class="btn-secondary">+ Add Trip Pack</button>
+    </div>
+  </section>
+
+  <!-- PACK SETUP SCREEN -->
+  <section id="screen-setup" class="screen">
+    <div class="topbar">
+      <button id="btn-setup-back" class="btn-ghost">← Packs</button>
+      <span class="serif" style="font-size:16px;font-weight:700;">Pack Setup</span>
+      <button id="btn-test-voice" class="btn-ghost" style="color:var(--gold);">🔊 Test</button>
+    </div>
+
+    <div class="setup-body">
+      <div class="setup-header">
+        <h2 id="setup-title" class="serif">Trip Pack</h2>
+        <p id="setup-sub">Choose your lenses and start walking.</p>
+      </div>
+
+      <div>
+        <div class="section-label">Interest Lenses (Spoken in Order)</div>
+        <div class="lens-grid" id="lens-grid">
+          <button class="lens-toggle on" data-lens="tip"><span>💡 Human Tip</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="photo"><span>📸 Photo</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="history"><span>🏛️ History</span><span>ON</span></button>
+          <button class="lens-toggle on" data-lens="fact"><span>✨ Fun Fact</span><span>ON</span></button>
+        </div>
+      </div>
+
+      <div class="settings-drawer" id="settings-drawer">
+        <button class="settings-toggle-btn" id="btn-toggle-settings">
+          <span>⚙️ Walk Settings</span>
+          <span class="settings-summary" id="settings-summary">Audio · 60m · 1.0× ▾</span>
+        </button>
+        <div class="settings-panel">
+          <div class="seg-group">
+            <span class="seg-label">Voice</span>
+            <select id="device-voice-select" class="voice-select">
+              <option value="">Auto (Best UK English)</option>
+            </select>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Delivery</span>
+            <div class="seg-pills" data-setting="delivery">
+              <button class="seg-pill active" data-val="audio">Auto-Play Audio</button>
+              <button class="seg-pill" data-val="silent">Silent Card</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Radius</span>
+            <div class="seg-pills" data-setting="radius">
+              <button class="seg-pill" data-val="35">35m</button>
+              <button class="seg-pill active" data-val="60">60m</button>
+              <button class="seg-pill" data-val="100">100m</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            <span class="seg-label">Speed</span>
+            <div class="seg-pills" data-setting="rate">
+              <button class="seg-pill" data-val="0.9">0.9×</button>
+              <button class="seg-pill active" data-val="1.0">1.0×</button>
+              <button class="seg-pill" data-val="1.15">1.15×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Stops in this Walk</div>
+        <div id="stops-preview" class="stops-preview"></div>
+      </div>
+    </div>
+
+    <div class="setup-footer">
+      <button id="btn-start-gps" class="btn-primary">📍 Start Live GPS Walk</button>
+      <div class="setup-actions-row">
+        <button id="btn-start-demo" class="btn-secondary">🚶 Demo Mode</button>
+        <button id="btn-reset-visited" class="btn-secondary">↺ Reset Pins</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVE WALK SCREEN -->
+  <section id="screen-walk" class="screen">
+    <div class="topbar">
+      <button id="btn-walk-exit" class="btn-ghost">← Exit</button>
+      <span id="walk-pack-name" class="serif" style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;">Walk</span>
+      <span id="walk-mode-badge" style="font-size:11px;color:var(--gold);font-weight:700;">DEMO</span>
+    </div>
+
+    <div id="map-wrap">
+      <div id="map"></div>
+      <div class="map-overlay-top">
+        <span id="gps-status" class="map-badge">Ready to walk</span>
+        <button id="btn-upnext" class="upnext-pill">Up Next →</button>
+      </div>
+    </div>
+
+    <div class="walk-card">
+      <div class="pin-head">
+        <h3 id="pin-title" class="serif">Tap "Next Pin"</h3>
+        <div class="pin-head-right">
+          <span id="pin-dist" class="pin-dist">—</span>
+          <a id="btn-directions" class="directions-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🧭 Directions</a>
+        </div>
+      </div>
+
+      <div id="food-summary" class="food-summary">
+        <div class="food-badges">
+          <span id="food-badge" class="food-pill" style="display:none;"></span>
+          <span id="food-rating" class="food-pill" style="display:none;"></span>
+        </div>
+        <div id="food-summary-text"></div>
+        <div id="food-menu-text" class="food-menu"></div>
+      </div>
+
+      <div class="tab-bar" id="tab-bar">
+        <button class="lens-tab active" data-lens="tip"><span class="tab-ico">💡</span><span>Tip</span></button>
+        <button class="lens-tab" data-lens="photo"><span class="tab-ico">📸</span><span>Photo</span></button>
+        <button class="lens-tab" data-lens="history"><span class="tab-ico">🏛️</span><span>History</span></button>
+        <button class="lens-tab" data-lens="fact"><span class="tab-ico">✨</span><span>Fun Fact</span></button>
+      </div>
+
+      <div id="lens-content" class="lens-content-box">
+        Press <strong>Next Pin</strong> below to simulate arriving at your first stop and hear PocketLore speak.
+      </div>
+
+      <div class="walk-controls">
+        <button id="btn-replay" class="btn-secondary">🔊 Replay</button>
+        <button id="btn-pause-audio" class="btn-secondary">⏸ Pause</button>
+        <button id="btn-stop-audio" class="btn-secondary">⏹ Stop</button>
+        <button id="btn-next-pin" class="btn-primary">Next Pin →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- BUILD WITH AI MODAL -->
+<div id="modal-ai" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="serif">✨ Screenshot to Walk</h3>
+      <button class="close-x" data-close="modal-ai">✕</button>
+    </div>
+    <p id="ai-copy-status" style="margin:0;font-size:12.5px;color:var(--gold);font-weight:600;">
+      Prompt copied to your clipboard!
+    </p>
+    <ol class="step-list">
+      <li><strong>Screenshot your Google Maps list</strong> (works on any saved or Starred list—no sharing settings needed).</li>
+      <li>Open <strong>Gemini</strong> or <strong>ChatGPT</strong>, paste the prompt below, and attach your screenshot <em>(or ask for a food crawl)</em>.</li>
+      <li>Tap the <strong>1-Tap Magic Link</strong> the AI gives you—your new walk loads straight into PocketLore!</li>
+    </ol>
+    <div class="tip-note">
+      <strong>Sharing with family?</strong> Once loaded, tap <strong>⋮ → Copy Magic Link</strong> on your pack card and text it to them—one tap installs the whole walk.
+    </div>
+    <textarea id="ai-prompt-box" class="code-box" readonly></textarea>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-copy-ai" class="btn-primary" style="flex:1;">Copy Prompt Again</button>
+      <button class="btn-secondary" data-close="modal-ai">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TRIP PACK MODAL -->
+<div id="modal-add" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="serif">+ Add Trip Pack</h3>
+      <button class="close-x" data-close="modal-add">✕</button>
+    </div>
+    <p style="margin:0;font-size:12.5px;color:var(--muted);">
+      Tap <strong>Paste</strong> to drop in JSON (auto-cleaned), or import a <code>.json</code> file.
+    </p>
+    <textarea id="import-json-box" class="code-box" placeholder='{"id":"shinjuku-demo","city":"Tokyo","title":"...","pins":[...]}'></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="btn-paste-clipboard" class="btn-secondary">📋 Paste</button>
+      <button id="btn-import-paste" class="btn-primary" style="flex:1;">Save Pack</button>
+      <label class="btn-secondary" style="cursor:pointer;">
+        File
+        <input id="import-file-input" type="file" accept=".json,application/json" style="display:none;" />
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;border-top:1px solid var(--border);padding-top:10px;">
+      <button id="btn-backup-copy" class="btn-secondary" style="flex:1;">💾 Copy All Packs Backup</button>
+      <button id="btn-backup-download" class="btn-secondary" style="flex:1;">⬇ Download .json</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'pocketlore_packs_v2';
+  const VISITED_KEY = 'pocketlore_visited_v2';
+  const SETTINGS_KEY = 'pocketlore_settings_v2';
+  const LENS_ORDER = ['tip', 'photo', 'history', 'fact'];
+
+  const DEMO_PACKS = [
+    {
+      id: 'shinjuku-demo',
+      city: 'Tokyo',
+      title: 'Shinjuku Neon & Alleyways Demo',
+      pins: [
+        {
+          id: 'shinjuku-station-east',
+          name: 'Shinjuku Station East Exit (Studio Alta)',
+          badge: 'Top Rated',
+          rating: '4.6 ★',
+          summary: 'High-energy commuter launchpad with 3D screens and fast street-food/bakery detours before heading into the alleys.',
+          menu: ['Melonpan', 'Iced matcha latte', 'Onigiri'],
+          lat: 35.6917, lng: 139.7009,
+          audio_url: './shinjuku-1.mp3',
+          tip: 'Start where the commuter tide spills out of the East Exit, then cut north toward the tracks before dinner crowds peak.',
+          photo: 'Frame the curved 3D screen from the opposite crossing just as the crosswalk lights turn.',
+          history: 'Shinjuku grew from a modest Edo-period post town on the Koshu Kaido into Tokyo’s busiest rail interchange.',
+          fact: 'Millions of passengers pass through the wider Shinjuku station complex on peak days.'
+        },
+        {
+          id: 'omoide-yokocho',
+          name: 'Omoide Yokocho (Memory Lane)',
+          badge: 'Hidden Local',
+          rating: '4.6 ★',
+          summary: 'Smoky post-war alleyway packed with tiny charcoal yakitori counters. Cash-only and best hit right after 5:30 PM.',
+          menu: ['Negima', 'Tsukune', 'Motsuyaki'],
+          lat: 35.6932, lng: 139.6996,
+          audio_url: './shinjuku-2.mp3',
+          tip: 'Check for a seat charge (otoshi) before ordering and keep photos strictly to your own plate or glass.',
+          photo: 'Shoot low along the narrow lane to stack glowing red lanterns and rail girders in one frame.',
+          history: 'Many stalls here trace back to the late 1940s black-market era beside the railway embankment.',
+          fact: 'Several counters seat barely six people at once, elbow-to-elbow.'
+        },
+        {
+          id: 'kabukicho-ichibangai',
+          name: 'Kabukicho Ichibangai Arch',
+          badge: 'New Trend',
+          rating: '4.5 ★',
+          summary: 'Neon entertainment grid with late-night ramen, izakayas, and newer standing-bar concepts tucked behind the main drag.',
+          menu: ['Spicy tsukemen', 'Gyoza', 'Lemon sour'],
+          lat: 35.6946, lng: 139.7006,
+          audio_url: './shinjuku-3.mp3',
+          tip: 'Step one street off the main avenue for better ramen queues and clearer pricing.',
+          photo: 'Stand under the red arch at dusk to capture stacked vertical signage in portrait mode.',
+          history: 'Named after a post-WWII plan to build a grand kabuki theatre, the district evolved into Tokyo’s brightest nightlife hub.',
+          fact: 'Neon signs here compete vertically so ground-floor shops stay visible from blocks away.'
+        },
+        {
+          id: 'golden-gai',
+          name: 'Shinjuku Golden Gai',
+          badge: 'Hidden Local',
+          rating: '4.7 ★',
+          summary: 'Six tight alleys holding over 200 micro-bars—ideal for a nightcap once you confirm cover rules and photo policies.',
+          menu: ['Highball', 'Plum wine', 'Small bar snacks'],
+          lat: 35.6942, lng: 139.7047,
+          audio_url: './shinjuku-4.mp3',
+          tip: 'Look for clear English/cover-charge signs and ask before taking photos inside any doorway.',
+          photo: 'Capture the overhead tangled cables and tiny illuminated bar doors from the alley corner.',
+          history: 'In the 1970s and 80s, these cramped rooms were legendary hangouts for writers, directors, and underground artists.',
+          fact: 'Some rooms hold fewer than eight guests at a time.'
+        },
+        {
+          id: 'hanazono-shrine',
+          name: 'Hanazono Shrine',
+          badge: 'Top Rated',
+          rating: '4.7 ★',
+          summary: 'Vermilion sanctuary right beside the neon—a calm reset at the end of a Shinjuku food crawl.',
+          menu: ['Matcha nearby', 'Taiyaki post-walk'],
+          lat: 35.6937, lng: 139.7052,
+          audio_url: './shinjuku-5.mp3',
+          tip: 'Keep voices low under the torii gates and check the small side shrines tucked along the perimeter.',
+          photo: 'Align the vermilion gate with the lantern-lit courtyard path for a quiet finale shot.',
+          history: 'Hanazono has guarded this corner of Shinjuku for centuries and hosts the Tori no Ichi rake markets every November.',
+          fact: 'Its tucked-away Inari shrine is painted a striking deep crimson.'
+        }
+      ]
+    },
+    {"id": "kyoto-10-quirky-repeat", "city": "Kyoto", "title": "Kyoto: 10 Quirky & Historic Gems", "pins": [{"id": "teamlab-biovortex-kyoto", "name": "teamLab Biovortex Kyoto", "lat": 34.9837, "lng": 135.7649, "tip": "Go late morning for a completely different sensory gear from repeat temple visits, and wear flat shoes for uneven interactive floors.", "photo": "Light-reactive installations where your silhouette fractures and bends swirling particle fields.", "history": "Opened in October 2025 in Minami Ward as teamLab's permanent Kyoto museum, built around 'Biovortex' energy and perception.", "fact": "The software renders every light wave in real time rather than looping pre-recorded video, so no two minutes are ever identical."}, {"id": "sanjusangendo", "name": "Sanjusangendo (Rengeo-in)", "lat": 34.9879, "lng": 135.7717, "tip": "Walk the 120-meter wooden veranda slowly and try to spot a face among the 1,001 statues that resembles someone you know.", "photo": "The sweeping exterior wooden hall where samurai archers once fired arrows the full length of the veranda.", "history": "Founded in 1164 by Taira no Kiyomori and rebuilt in 1266; its name means 'Hall of Thirty-Three Bays'.", "fact": "During Edo-period Toshiya archery contests, samurai shot over 13,000 arrows in 24 hours down the 120-meter corridor."}, {"id": "rokuharamitsu-ji", "name": "Rokuharamitsu-ji Temple", "lat": 34.9971, "lng": 135.7733, "tip": "Tucked in a quiet Higashiyama pocket south of Gion—step into the treasure hall to see one of Japan's most astonishing wooden portraits.", "photo": "The vermilion main hall framed by narrow neighborhood lanes without tour bus crowds.", "history": "Founded in 951 by the monk Kuya during a devastating plague epidemic.", "fact": "Its famous 13th-century statue of Kuya shows six tiny Amida Buddhas emerging from his mouth on a wire."}, {"id": "yasui-konpiragu", "name": "Yasui Konpiragu Shrine", "lat": 35.0005, "lng": 135.7746, "tip": "Watch locals crawl through the small tunnel in the talisman-covered boulder—one of Kyoto's most memorable rituals.", "photo": "The giant white paper-covered Engiri Enmusubi megalith bristling with handwritten wishes.", "history": "Originally founded in the 7th century and later dedicated to Emperor Sutoku.", "fact": "Visitors crawl through the stone hole to sever bad luck and crawl back through to bond with good fortune."}, {"id": "nishiki-tenmangu", "name": "Nishiki Tenmangu Shrine", "lat": 35.0049, "lng": 135.7675, "tip": "Look at the stone torii gate at the eastern end of Nishiki Market—its crossbeams pierce right into neighboring building walls.", "photo": "Glowing rows of traditional chochin lanterns illuminating the shrine entrance.", "history": "Relocated to this spot in 1587 during Toyotomi Hideyoshi's redesign of Kyoto.", "fact": "Developers had to cut pockets into adjacent walls to fit the overhang of the stone torii gate."}, {"id": "nishiki-market", "name": "Nishiki Market", "lat": 35.005, "lng": 135.7649, "tip": "Graze on Kyoto-specific bites like pickled vegetables, grilled skewers, and soy-milk doughnuts.", "photo": "Looking down the stained-glass canopy roof stretching five narrow blocks.", "history": "Known as Kyoto's Kitchen, beginning as a fish market around 1310 thanks to cold groundwater.", "fact": "Edo painter Ito Jakuchu was born into a Nishiki Market greengrocer family."}, {"id": "honno-ji-temple", "name": "Honno-ji Temple", "lat": 35.0103, "lng": 135.7684, "tip": "Step off Teramachi arcade into this peaceful courtyard where Oda Nobunaga made his final stand.", "photo": "The wooden main hall and the stone monument marking 1582 history.", "history": "On June 21, 1582, Oda Nobunaga was ambushed here by Akechi Mitsuhide.", "fact": "Temple lore says a bronze three-legged frog incense burner croaked loudly through the night as a warning."}, {"id": "pontocho-alley", "name": "Pontocho Alley", "lat": 35.0053, "lng": 135.7712, "tip": "Time your walk for blue hour just after sunset when wooden machiya facades light up beside the Kamo River.", "photo": "Narrow stone paving flanked by glowing lantern signs.", "history": "Developed along a reclaimed sandbar beside the Kamo River in 1670.", "fact": "The name may blend Portuguese 'ponto' with Japanese 'cho'."}, {"id": "kyoto-national-garden", "name": "Kyoto National Garden (Kyoto Gyoen)", "lat": 35.0254, "lng": 135.7621, "tip": "Cut across the wide gravel avenues and quiet southern ponds for a spacious breather.", "photo": "Monumental earthen walls with white horizontal stripes framing ancient pine groves.", "history": "Served for over 500 years as the walled quarter for court nobles around the Imperial Palace.", "fact": "Five horizontal white lines on the walls were a strict Imperial rank badge."}, {"id": "yakiniku-gensyu-gosyu", "name": "Yakiniku gensyu gosyu", "lat": 35.0314, "lng": 135.7785, "tip": "Finish in Sakyo Ward's Hyakumanben neighborhood for thick-cut grilled beef (closed Thursdays; book ahead).", "photo": "Sizzling wagyu cuts over glowing coals.", "history": "Set in Tanaka Monzencho north-east of the Kamo River.", "fact": "Sakyo Ward has one of Kyoto's highest concentrations of university students and retro kissaten."}]},
+    {"id": "san-sebastian-24h-food-wine", "city": "San Sebastián", "title": "San Sebastián: 24-Hour Food & Wine Crawl", "pins": [{"id": "simona-speciality-coffee", "name": "Simona Speciality Coffee Club", "lat": 43.3243, "lng": -1.9742, "tip": "Start in Gros for a specialty flat white before the Old Town pintxos bars open.", "photo": "Sunlight hitting the minimalist espresso bar in Gros.", "history": "Part of the third-wave coffee movement reshaping Spain's dark-roast culture.", "fact": "Basque locals usually grab a light coffee first and save appetite for the 11 AM hamaiketako snack."}, {"id": "pasteleria-oiartzun", "name": "Pastelería Oiartzun", "lat": 43.3216, "lng": -1.9845, "tip": "Cross the Kursaal Bridge for a warm croissant or pantxineta puff pastry.", "photo": "Glass pastry cases stacked with glossy Basque tarts.", "history": "A Donostia institution where the Parte Vieja meets the Ensanche district.", "fact": "Pantxineta was invented in San Sebastián in the early 20th century."}, {"id": "bar-txepetxa", "name": "Bar Txepetxa", "lat": 43.3237, "lng": -1.9852, "tip": "Start your pintxos crawl with marinated white anchovies topped with spider crab, sea urchin, or blueberry.", "photo": "Rows of silver anchovy pintxos along the bar.", "history": "Founded in 1966 on Arrandegi Kalea beside the old fish market streets.", "fact": "Uses the same cured anchovy base that won multiple Basque pintxo championships."}, {"id": "bar-nestor", "name": "Bar Nestor", "lat": 43.3245, "lng": -1.9859, "tip": "Closed Sun–Mon; arrive 1–1.5 hours before 12:30 PM or 7:30 PM opening to get on the in-person tortilla list.", "photo": "Golden potato-and-onion tortilla sliced beside tomato salad and Padrón peppers.", "history": "A standing-room Old Town tavern known for tortilla, txuleta steak, tomatoes, and peppers.", "fact": "Makes only two tortillas a day, yielding roughly 16–17 slices per batch."}, {"id": "ganbara", "name": "Ganbara", "lat": 43.3239, "lng": -1.9856, "tip": "Order the txangurro spider crab tartlet or sautéed wild mushrooms with raw egg yolk.", "photo": "Mounds of foraged Basque mushrooms on the counter.", "history": "Run by José and Amaia since the 1980s.", "fact": "Anthony Bourdain famously filmed here praising the seasonal mushrooms."}, {"id": "borda-berri", "name": "Borda Berri", "lat": 43.3242, "lng": -1.9863, "tip": "Order off the chalkboard: slow-braised Iberian pork ribs or Idiazabal cheese risotto.", "photo": "Plates of glazed pork ribs over the packed wooden bar.", "history": "Pioneered hot, plated, made-to-order pintxos in the Parte Vieja.", "fact": "Their famous risotto uses tiny puntalette pasta rather than rice."}, {"id": "la-cuchara-de-san-telmo", "name": "La Cuchara de San Telmo", "lat": 43.3248, "lng": -1.9849, "tip": "Tucked beside San Telmo Museum; order braised veal cheeks, suckling pig, or seared foie gras.", "photo": "Glossy braised beef cheeks in a ceramic dish.", "history": "Founded in 1998 by Michelin-starred alumni.", "fact": "Zero food sits on the counter—every portion is plated fresh in the kitchen."}, {"id": "rekondo", "name": "Rekondo", "lat": 43.3148, "lng": -2.0056, "tip": "Taxi 10 minutes up Monte Igueldo for baby squid in ink, suckling pig, and one of Europe's top wine lists.", "photo": "Hillside terrace overlooking La Concha Bay and the brick wine cellar.", "history": "Founded in 1964 by Txomin Rekondo.", "fact": "Holds over 100,000 bottles across 4,000+ labels dating back to the 19th century."}, {"id": "la-vina", "name": "La Viña", "lat": 43.3246, "lng": -1.9854, "tip": "Grab crustless burnt Basque cheesecake paired with sweet Pedro Ximénez sherry.", "photo": "Dark caramelized cheesecakes cooling behind the bar.", "history": "Created here by chef Santiago Rivera in the 1990s.", "fact": "Calle 31 de Agosto is the only Old Town street that survived the 1813 fire."}, {"id": "cuchelon-wine-bar", "name": "Cuchelón Wine Bar", "lat": 43.3254, "lng": -1.9746, "tip": "Finish back across the river in Gros for small-producer Spanish and natural wines.", "photo": "Candlelit tables and chalkboard wine selections in Gros.", "history": "Reflects Gros's rise as a relaxed local-first wine quarter.", "fact": "Champions minimal-intervention and skin-contact whites away from Old Town crowds."}]},
+    {"id": "caloundra-5-stop-food-walk", "city": "Caloundra", "title": "Caloundra: Coastal Food & Wine Walk", "pins": [{"id": "kings-beach-bar", "name": "Kings Beach Bar", "lat": -26.8037, "lng": 153.1444, "tip": "Start on the Kings Beach amphitheatre edge for sea breezes before walking south.", "photo": "Looking over the Kings Beach surf break and saltwater pool.", "history": "Anchors the revitalized Kings Beach foreshore precinct.", "fact": "Sits steps from the historic 1937 Kings Beach bathing pavilion."}, {"id": "harrys-beach-bistro", "name": "Harry's Beach Bistro", "lat": -26.8068, "lng": 153.1419, "tip": "Follow the headland path for relaxed waterfront seafood and shipping channel views.", "photo": "Cargo ships gliding past Moreton Island from the Esplanade Headland deck.", "history": "Positioned along the rocky Caloundra Headland walk.", "fact": "Deep-water vessels entering or leaving the Port of Brisbane pass right past this headland."}, {"id": "acqua-restaurant-bar", "name": "Acqua Restaurant & Bar", "lat": -26.8058, "lng": 153.1332, "tip": "Time arrival for sunset over Pumicestone Passage (note the afternoon break between sittings).", "photo": "Golden hour reflections across Pumicestone Passage.", "history": "Commands the corner where Bulcock Beach Esplanade meets Otranto Avenue.", "fact": "The shifting sandbar marks the northern mouth of Pumicestone Passage marine park."}, {"id": "bianco-italian-cuisine", "name": "Bianco Italian Cuisine & Bar", "lat": -26.8047, "lng": 153.1288, "tip": "Duck one block off the waterfront onto Tay Avenue for pasta and an intimate dinner.", "photo": "Warm evening dining room lighting on Tay Avenue.", "history": "Tucked into Caloundra's older town grid back from the Esplanade.", "fact": "Closed Mondays, with split lunch and dinner sittings Tuesday through Sunday."}, {"id": "three-restaurant-bar-grill", "name": "Three Restaurant Bar & Grill", "lat": -26.8038, "lng": 153.1269, "tip": "Finish along Bulcock Street with modern Australian share plates and cocktails.", "photo": "Evening lights along Bulcock Street's dining strip.", "history": "Sits in the heart of Caloundra's historic commercial spine.", "fact": "Runs continuous all-day service from 11:30 AM to 9:00 PM seven days a week."}]}
+  ];
+
+  let packs = [];
+  let visited = {};
+  let activePack = null;
+  let settings = {
+    lenses: { tip: true, photo: true, history: true, fact: true },
+    voiceName: '',
+    delivery: 'audio',
+    radius: 60,
+    rate: 1.0
+  };
+  let walkMode = 'demo';
+  let demoIndex = -1;
+  let currentPin = null;
+  let activeTab = 'tip';
+  let map = null;
+  let markers = [];
+  let userMarker = null;
+  let watchId = null;
+  let wakeLock = null;
+  let audioCtx = null;
+  let audioEl = null;
+  let speechQueue = [];
+  let isSpeaking = false;
+  let isPaused = false;
+  let manualTabOverride = false;
+  let openMenuPackId = null;
+  let pendingDeleteId = null;
+  let pendingReset = false;
+  let upNextQueue = [];
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function detectWebView() {
+    const ua = navigator.userAgent || '';
+    const isWV = /wv|FBAN|FBAV|Instagram|Reddit|GSA\//i.test(ua) || !('speechSynthesis' in window);
+    if (isWV) $('webview-banner').style.display = 'block';
+  }
+
+  function loadStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      packs = Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(DEMO_PACKS));
+    } catch { packs = JSON.parse(JSON.stringify(DEMO_PACKS)); }
+    try { visited = JSON.parse(localStorage.getItem(VISITED_KEY)) || {}; } catch { visited = {}; }
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (s && s.lenses) settings = { ...settings, ...s, lenses: { ...settings.lenses, ...s.lenses } };
+    } catch {}
+  }
+
+  function saveStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(packs));
+    localStorage.setItem(VISITED_KEY, JSON.stringify(visited));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  function syncSettingsUI() {
+    document.querySelectorAll('.lens-toggle').forEach(btn => {
+      const on = !!settings.lenses[btn.dataset.lens];
+      btn.classList.toggle('on', on);
+      btn.lastElementChild.textContent = on ? 'ON' : 'OFF';
+    });
+    document.querySelectorAll('.seg-pills').forEach(group => {
+      const key = group.dataset.setting;
+      group.querySelectorAll('.seg-pill').forEach(pill => {
+        const val = (key === 'delivery') ? pill.dataset.val : Number(pill.dataset.val);
+        pill.classList.toggle('active', settings[key] === val);
+      });
+    });
+    if ($('device-voice-select')) $('device-voice-select').value = settings.voiceName || '';
+    const delLabel = settings.delivery === 'audio' ? 'Audio' : 'Silent';
+    $('settings-summary').textContent = `${delLabel} · ${settings.radius}m · ${settings.rate}× ▾`;
+  }
+
+  function encodePack(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodePack(str) {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function sanitizeJsonText(raw) {
+    return String(raw || '')
+      .replace(/^\s*```(?:json)?\s*/i, '')
+      .replace(/\s*```\s*$/i, '')
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
+  }
+
+  function validateAndNormalizePack(input) {
+    const obj = Array.isArray(input) ? input[0] : (input && Array.isArray(input.packs) ? input.packs[0] : input);
+    if (!obj || typeof obj !== 'object') return { error: 'JSON root must be an object' };
+    const rawPins = Array.isArray(obj.pins) ? obj.pins : (Array.isArray(obj.stops) ? obj.stops : null);
+    if (!obj.title || typeof obj.title !== 'string') return { error: 'Missing "title" field' };
+    if (!Array.isArray(rawPins) || !rawPins.length) return { error: 'Missing non-empty "pins" array' };
+
+    const pins = [];
+    for (let i = 0; i < rawPins.length; i++) {
+      const p = rawPins[i] || {};
+      const L = (p.lenses && typeof p.lenses === 'object') ? p.lenses : {};
+      const name = String(p.name || `Stop ${i + 1}`).trim();
+      const lat = Number(p.lat);
+      const lng = Number(p.lng);
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+        return { error: `Invalid lat/lng on "${name}"` };
+      }
+      pins.push({
+        id: String(p.id || `stop-${i + 1}`),
+        name,
+        badge: p.badge || '',
+        rating: p.rating || '',
+        summary: p.summary || '',
+        menu: Array.isArray(p.menu) ? p.menu : (Array.isArray(p.menu_highlights) ? p.menu_highlights : []),
+        lat,
+        lng,
+        audio_url: p.audio_url || p.audioUrl || '',
+        tip: p.tip || L.tip || L.Tip || p.script || '',
+        photo: p.photo || L.photo || L.Photo || '',
+        history: p.history || L.history || L.History || '',
+        fact: p.fact || p.fun_fact || p.funFact || L.fact || L.Fact || L.fun_fact || L.funFact || L['Fun Fact'] || ''
+      });
+    }
+    return {
+      pack: {
+        id: String(obj.id || 'pack-' + Date.now()),
+        city: String(obj.city || 'Walk'),
+        title: obj.title.trim(),
+        pins
+      }
+    };
+  }
+
+  function safeCopyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  }
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch {}
+  }
+
+  function playChime() {
+    try {
+      unlockAudio();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.001, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.11 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.38);
+      });
+    } catch {}
+  }
+
+  function populateDeviceVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const sel = $('device-voice-select');
+    if (!sel) return;
+    const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+    const current = settings.voiceName || '';
+    sel.innerHTML = '<option value="">Auto (Best UK English)</option>';
+    voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name.replace(/Google |Microsoft /i, '')} (${v.lang})`;
+      sel.appendChild(opt);
+    });
+    sel.value = current;
+  }
+
+  function pickBestVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (settings.voiceName) {
+      const chosen = voices.find(v => v.name === settings.voiceName);
+      if (chosen) return chosen;
+    }
+    const gb = voices.filter(v => /^en[-_]GB/i.test(v.lang));
+    const gbFemale = gb.find(v => /female|libby|sonia|serena|kate|martha|voice ii|susan/i.test(v.name));
+    if (gbFemale) return gbFemale;
+    if (gb.length) return gb[0];
+    const en = voices.filter(v => /^en/i.test(v.lang));
+    return en.find(v => /natural|neural|google/i.test(v.name)) || en[0] || voices[0] || null;
+  }
+
+  function updatePauseBtn() {
+    const btn = $('btn-pause-audio');
+    if (!btn) return;
+    btn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+  }
+
+  function stopSpeech() {
+    speechQueue = [];
+    isSpeaking = false;
+    isPaused = false;
+    updatePauseBtn();
+    if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  function togglePauseSpeech() {
+    if (audioEl && !audioEl.ended && audioEl.src) {
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+        isPaused = false; isSpeaking = true;
+      } else {
+        audioEl.pause();
+        isPaused = true; isSpeaking = false;
+      }
+      updatePauseBtn();
+      return;
+    }
+    if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.paused)) {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        isPaused = false; isSpeaking = true;
+      } else {
+        window.speechSynthesis.pause();
+        isPaused = true; isSpeaking = false;
+      }
+      updatePauseBtn();
+    }
+  }
+
+  function speakTtsFallback(pin) {
+    if (!('speechSynthesis' in window)) return;
+    const items = [{ lens: null, text: pin.name }];
+    LENS_ORDER.forEach(lens => {
+      if (settings.lenses[lens] && pin[lens]) items.push({ lens, text: pin[lens] });
+    });
+    speechQueue = items;
+    runSpeechQueue();
+  }
+
+  async function canPlayAudioUrl(url) {
+    if (!url) return false;
+    if (navigator.onLine) return true;
+    try {
+      if ('caches' in window) {
+        const match = await caches.match(url);
+        return !!match;
+      }
+    } catch {}
+    return false;
+  }
+
+  async function speakPin(pin) {
+    stopSpeech();
+    if (settings.delivery !== 'audio') return;
+    playChime();
+
+    if (pin.audio_url && await canPlayAudioUrl(pin.audio_url)) {
+      isSpeaking = true;
+      if (!audioEl) audioEl = new Audio();
+      audioEl.playbackRate = settings.rate;
+      audioEl.src = pin.audio_url;
+      audioEl.onended = () => { isSpeaking = false; isPaused = false; updatePauseBtn(); };
+      audioEl.onerror = () => { isSpeaking = false; speakTtsFallback(pin); };
+      audioEl.play().catch(() => { isSpeaking = false; speakTtsFallback(pin); });
+      return;
+    }
+    speakTtsFallback(pin);
+  }
+
+  function runSpeechQueue() {
+    if (!speechQueue.length || !('speechSynthesis' in window)) { isSpeaking = false; isPaused = false; updatePauseBtn(); return; }
+    isSpeaking = true;
+    const item = speechQueue.shift();
+    if (item.lens && !manualTabOverride) selectTab(item.lens, false);
+    const u = new SpeechSynthesisUtterance(item.text);
+    const v = pickBestVoice();
+    if (v) u.voice = v;
+    u.rate = settings.rate;
+    u.onend = () => { if (isSpeaking && !isPaused) runSpeechQueue(); };
+    u.onerror = () => { isSpeaking = false; isPaused = false; updatePauseBtn(); };
+    window.speechSynthesis.speak(u);
+  }
+
+  async function requestWakeLock() {
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('screen-walk').classList.contains('active')) requestWakeLock();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (openMenuPackId && !e.target.closest('.card-menu') && !e.target.closest('.kebab-btn')) {
+      openMenuPackId = null; pendingDeleteId = null; renderPacks();
+    }
+  });
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderPacks() {
+    const list = $('pack-list');
+    list.innerHTML = '';
+
+    if (!packs.length) {
+      list.innerHTML = `
+        <div style="text-align:center;padding:36px 16px;color:var(--muted);">
+          <p style="margin-bottom:14px;">No trip packs saved yet.</p>
+          <button id="btn-restore-demos" class="btn-primary">Restore Shinjuku Demo</button>
+        </div>`;
+      $('btn-restore-demos').onclick = () => {
+        packs = JSON.parse(JSON.stringify(DEMO_PACKS));
+        saveStorage(); renderPacks(); showToast('Shinjuku demo restored!');
+      };
+      return;
+    }
+
+    packs.forEach(pack => {
+      const vCount = (pack.pins || []).filter(p => visited[pack.id + ':' + p.id]).length;
+      const card = document.createElement('div');
+      card.className = 'pack-card';
+      const menuOpen = openMenuPackId === pack.id;
+      const isConfirm = pendingDeleteId === pack.id;
+
+      card.innerHTML = `
+        <div class="pack-row-1">
+          <span class="city-pill">${escapeHtml(pack.city || 'Walk')}</span>
+          <div class="pack-row-1-right">
+            <span class="visited-pill">${vCount}/${pack.pins.length} visited</span>
+            <button class="kebab-btn ${menuOpen ? 'open' : ''}" aria-label="Pack options">⋮</button>
+          </div>
+        </div>
+        <div class="pack-row-2">
+          <h3 class="pack-title serif">${escapeHtml(pack.title)}</h3>
+          <span class="pack-meta">${pack.pins.length} stops · Tap to walk</span>
+        </div>
+        <div class="card-menu ${menuOpen ? 'open' : ''}">
+          <button class="card-menu-item btn-share-link">🔗 Copy Magic Link</button>
+          <button class="card-menu-item btn-copy-json">📋 Copy JSON</button>
+          <button class="card-menu-item danger ${isConfirm ? 'confirm' : ''} btn-del-pack">${isConfirm ? 'Confirm Delete?' : '🗑️ Delete Pack'}</button>
+        </div>
+      `;
+
+      card.onclick = (e) => {
+        if (e.target.closest('button') || e.target.closest('.card-menu')) return;
+        openMenuPackId = null; pendingDeleteId = null; openSetup(pack);
+      };
+      card.querySelector('.kebab-btn').onclick = (e) => {
+        e.stopPropagation(); openMenuPackId = menuOpen ? null : pack.id; pendingDeleteId = null; renderPacks();
+      };
+      card.querySelector('.btn-share-link').onclick = (e) => {
+        e.stopPropagation();
+        const url = window.location.origin + window.location.pathname + '#pack=' + encodePack(pack);
+        openMenuPackId = null; renderPacks();
+        const warn = url.length > 2000 ? ' (Long URL—use Copy JSON if SMS clips)' : '';
+        safeCopyText(url).then(ok => showToast(ok ? 'Magic Link copied!' + warn : 'Could not copy link'));
+      };
+      card.querySelector('.btn-copy-json').onclick = (e) => {
+        e.stopPropagation();
+        openMenuPackId = null; renderPacks();
+        safeCopyText(JSON.stringify(pack, null, 2)).then(ok => showToast(ok ? 'JSON copied!' : 'Could not copy JSON'));
+      };
+      card.querySelector('.btn-del-pack').onclick = (e) => {
+        e.stopPropagation();
+        if (pendingDeleteId === pack.id) {
+          packs = packs.filter(p => p.id !== pack.id);
+          pendingDeleteId = null; openMenuPackId = null; saveStorage(); renderPacks(); showToast('Pack deleted');
+        } else {
+          pendingDeleteId = pack.id; renderPacks();
+        }
+      };
+      list.appendChild(card);
+    });
+  }
+
+  function renderStopsPreview() {
+    const box = $('stops-preview');
+    box.innerHTML = '';
+    if (!activePack) return;
+    activePack.pins.forEach((pin, i) => {
+      const done = !!visited[activePack.id + ':' + pin.id];
+      const tag = pin.rating || pin.badge || (done ? '✓' : '');
+      const row = document.createElement('div');
+      row.className = 'stop-row';
+      row.innerHTML = `
+        <div class="stop-row-left">
+          <span class="stop-num">${i + 1}</span>
+          <span class="stop-name">${escapeHtml(pin.name)}</span>
+        </div>
+        ${tag ? `<span class="stop-meta-tag">${escapeHtml(tag)}</span>` : ''}
+      `;
+      box.appendChild(row);
+    });
+  }
+
+  function openSetup(pack) {
+    activePack = pack;
+    pendingReset = false;
+    $('btn-reset-visited').classList.remove('confirm');
+    $('btn-reset-visited').textContent = '↺ Reset Pins';
+    $('settings-drawer').classList.remove('open');
+    $('setup-title').textContent = pack.title;
+    $('setup-sub').textContent = `${pack.city} · ${pack.pins.length} stops`;
+    syncSettingsUI();
+    renderStopsPreview();
+    showScreen('screen-setup');
+  }
+
+  $('btn-toggle-settings').onclick = () => $('settings-drawer').classList.toggle('open');
+  document.querySelectorAll('.lens-toggle').forEach(btn => {
+    btn.onclick = () => { settings.lenses[btn.dataset.lens] = !settings.lenses[btn.dataset.lens]; saveStorage(); syncSettingsUI(); };
+  });
+  document.querySelectorAll('.seg-pills').forEach(group => {
+    const key = group.dataset.setting;
+    group.querySelectorAll('.seg-pill').forEach(pill => {
+      pill.onclick = () => {
+        settings[key] = (key === 'delivery') ? pill.dataset.val : Number(pill.dataset.val);
+        saveStorage(); syncSettingsUI();
+      };
+    });
+  });
+  $('device-voice-select').onchange = (e) => { settings.voiceName = e.target.value; saveStorage(); };
+  $('btn-setup-back').onclick = () => { stopSpeech(); renderPacks(); showScreen('screen-home'); };
+  $('btn-test-voice').onclick = () => {
+    unlockAudio(); stopSpeech(); playChime();
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance('PocketLore is ready.');
+      const v = pickBestVoice(); if (v) u.voice = v; u.rate = settings.rate;
+      window.speechSynthesis.speak(u);
+    }
+  };
+  $('btn-reset-visited').onclick = () => {
+    if (!activePack) return;
+    if (!pendingReset) {
+      pendingReset = true; $('btn-reset-visited').classList.add('confirm'); $('btn-reset-visited').textContent = 'Confirm Reset?';
+      setTimeout(() => { if (pendingReset) { pendingReset = false; $('btn-reset-visited').classList.remove('confirm'); $('btn-reset-visited').textContent = '↺ Reset Pins'; } }, 3000);
+      return;
+    }
+    pendingReset = false; $('btn-reset-visited').classList.remove('confirm'); $('btn-reset-visited').textContent = '↺ Reset Pins';
+    activePack.pins.forEach(p => delete visited[activePack.id + ':' + p.id]);
+    saveStorage(); renderStopsPreview(); showToast('Pins reset');
+  };
+
+  function startWalk(mode) {
+    unlockAudio(); walkMode = mode; demoIndex = -1; currentPin = null; upNextQueue = [];
+    $('btn-upnext').style.display = 'none';
+    $('btn-directions').style.display = 'none';
+    $('food-summary').classList.remove('visible');
+    $('walk-pack-name').textContent = activePack.title;
+    $('walk-mode-badge').textContent = mode === 'demo' ? 'DEMO' : 'LIVE GPS';
+    $('btn-next-pin').style.display = mode === 'demo' ? 'block' : 'none';
+    $('pin-title').textContent = mode === 'demo' ? 'Tap "Next Pin"' : 'Listening for nearby pins…';
+    $('pin-dist').textContent = '—';
+    $('lens-content').innerHTML = mode === 'demo'
+      ? 'Press <strong>Next Pin</strong> or tap any pin on the map.'
+      : `GPS active (${settings.radius}m trigger radius). Walk toward any pin on the map.`;
+    showScreen('screen-walk');
+    requestWakeLock();
+    initMap();
+    if (mode === 'gps') startGpsTracking();
+  }
+
+  function initMap() {
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: false });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    }
+    markers.forEach(m => map.removeLayer(m)); markers = [];
+    if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+    const bounds = [];
+    activePack.pins.forEach((pin) => {
+      const m = L.circleMarker([pin.lat, pin.lng], {
+        radius: 8, color: '#071A21', weight: 2, fillColor: '#F5A623', fillOpacity: 0.95
+      }).addTo(map);
+      m.on('click', () => triggerPin(pin, 0));
+      markers.push(m); bounds.push([pin.lat, pin.lng]);
+    });
+    setTimeout(() => { map.invalidateSize(); if (bounds.length) map.fitBounds(bounds, { padding: [26, 26], maxZoom: 16 }); }, 120);
+  }
+
+  function renderFoodSummary(pin) {
+    const box = $('food-summary');
+    const badgeEl = $('food-badge');
+    const ratingEl = $('food-rating');
+    const sumEl = $('food-summary-text');
+    const menuEl = $('food-menu-text');
+
+    const hasAny = pin.badge || pin.rating || pin.summary || (pin.menu && pin.menu.length);
+    box.classList.toggle('visible', !!hasAny);
+    if (!hasAny) return;
+
+    badgeEl.style.display = pin.badge ? 'inline-block' : 'none';
+    badgeEl.textContent = pin.badge || '';
+    ratingEl.style.display = pin.rating ? 'inline-block' : 'none';
+    ratingEl.textContent = pin.rating || '';
+    sumEl.textContent = pin.summary || '';
+    menuEl.textContent = (pin.menu && pin.menu.length) ? `Menu highlights: ${pin.menu.join(' · ')}` : '';
+  }
+
+  function triggerPin(pin, distMeters) {
+    currentPin = pin;
+    visited[activePack.id + ':' + pin.id] = true;
+    saveStorage();
+    renderFoodSummary(pin);
+
+    $('pin-title').textContent = pin.name;
+    $('pin-dist').textContent = distMeters === 0 ? 'Arrived' : `${Math.round(distMeters)}m away`;
+    if (Number.isFinite(pin.lat) && Number.isFinite(pin.lng)) {
+      $('btn-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${pin.lat},${pin.lng}&travelmode=walking`;
+      $('btn-directions').style.display = 'inline-block';
+    } else {
+      $('btn-directions').style.display = 'none';
+    }
+    $('gps-status').textContent = `At: ${pin.name}`;
+
+    if (map) {
+      map.setView([pin.lat, pin.lng], 16, { animate: true });
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([pin.lat, pin.lng], {
+        radius: 6, color: '#FFFFFF', weight: 2, fillColor: '#38BDF8', fillOpacity: 1
+      }).addTo(map);
+    }
+
+    manualTabOverride = false;
+    const firstEnabled = LENS_ORDER.find(l => settings.lenses[l] && pin[l]) || 'tip';
+    selectTab(firstEnabled, false);
+    speakPin(pin);
+  }
+
+  function selectTab(lens, isManual = true) {
+    if (isManual) manualTabOverride = true;
+    activeTab = lens;
+    document.querySelectorAll('.lens-tab').forEach(t => {
+      const l = t.dataset.lens;
+      t.classList.toggle('active', l === lens);
+      t.classList.toggle('disabled', !settings.lenses[l]);
+    });
+    if (currentPin) $('lens-content').textContent = currentPin[lens] || 'No notes for this lens at this stop.';
+  }
+
+  document.querySelectorAll('.lens-tab').forEach(t => { t.onclick = () => selectTab(t.dataset.lens, true); });
+  $('btn-start-demo').onclick = () => startWalk('demo');
+  $('btn-start-gps').onclick = () => startWalk('gps');
+  $('btn-next-pin').onclick = () => {
+    unlockAudio();
+    if (!activePack || !activePack.pins.length) return;
+    demoIndex = (demoIndex + 1) % activePack.pins.length;
+    triggerPin(activePack.pins[demoIndex], 0);
+  };
+  $('btn-replay').onclick = () => { if (currentPin) { manualTabOverride = false; unlockAudio(); speakPin(currentPin); } };
+  $('btn-pause-audio').onclick = () => togglePauseSpeech();
+  $('btn-stop-audio').onclick = () => stopSpeech();
+  $('btn-walk-exit').onclick = () => {
+    stopSpeech(); releaseWakeLock();
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    openSetup(activePack);
+  };
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000, toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function startGpsTracking() {
+    if (!('geolocation' in navigator)) { $('gps-status').textContent = 'GPS unavailable'; return; }
+    $('gps-status').textContent = 'Locating…';
+    watchId = navigator.geolocation.watchPosition(pos => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      $('gps-status').textContent = `GPS locked (±${Math.round(pos.coords.accuracy)}m)`;
+      if (map) {
+        if (userMarker) userMarker.setLatLng([lat, lng]);
+        else userMarker = L.circleMarker([lat, lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#38BDF8', fillOpacity: 1 }).addTo(map);
+      }
+      const nearby = activePack.pins
+        .map(p => ({ pin: p, dist: haversine(lat, lng, p.lat, p.lng) }))
+        .filter(x => x.dist <= settings.radius && !visited[activePack.id + ':' + x.pin.id])
+        .sort((a, b) => a.dist - b.dist);
+      if (nearby.length) {
+        if (!isSpeaking) { triggerPin(nearby[0].pin, nearby[0].dist); upNextQueue = nearby.slice(1).map(x => x.pin); }
+        else upNextQueue = nearby.map(x => x.pin);
+        $('btn-upnext').style.display = upNextQueue.length ? 'inline-block' : 'none';
+      }
+    }, () => { $('gps-status').textContent = 'GPS permission needed'; }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }
+
+  $('btn-upnext').onclick = () => {
+    if (!upNextQueue.length) return;
+    const next = upNextQueue.shift();
+    $('btn-upnext').style.display = upNextQueue.length ? 'inline-block' : 'none';
+    triggerPin(next, 0);
+  };
+
+  function getAiPrompt() {
+    const appUrl = window.location.origin + window.location.pathname;
+    return `Act as a PocketLore Walking Audio Guide builder. I am attaching a screenshot of my Google Maps saved list (or I will tell you a city and food vibe).
+
+1. Read every place shown (or pick 5-8 great walkable food/drink stops) with accurate lat/lng.
+2. Output a PocketLore JSON pack with keys: id, city, title, pins (each with id, name, badge, rating, summary, menu array, lat, lng, tip, photo, history, fact).
+3. Encode minified JSON as UTF-8 Base64URL and give me a clickable 1-Tap Magic Link FIRST:
+${appUrl}#pack=<BASE64URL>`;
+  }
+
+  $('btn-open-ai').onclick = () => {
+    const prompt = getAiPrompt();
+    $('ai-prompt-box').value = prompt;
+    $('modal-ai').classList.add('open');
+    safeCopyText(prompt).then(ok => {
+      $('ai-copy-status').textContent = ok ? 'Prompt copied to your clipboard!' : 'Select & copy the prompt below.';
+      if (!ok) $('ai-prompt-box').select();
+    });
+  };
+  $('btn-copy-ai').onclick = () => {
+    safeCopyText($('ai-prompt-box').value).then(ok => {
+      $('btn-copy-ai').textContent = ok ? 'Copied! ✓' : 'Select box above';
+      setTimeout(() => $('btn-copy-ai').textContent = 'Copy Prompt Again', 1800);
+    });
+  };
+
+  $('btn-open-add').onclick = () => { $('import-json-box').value = ''; $('modal-add').classList.add('open'); };
+  $('btn-paste-clipboard').onclick = async () => {
+    try {
+      const text = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : '';
+      if (text) { $('import-json-box').value = sanitizeJsonText(text); showToast('Pasted & cleaned! Tap Save Pack'); }
+      else showToast('Clipboard is empty');
+    } catch { showToast('Long-press the box to paste'); }
+  };
+
+  function saveImportedPack(rawObj) {
+    const res = validateAndNormalizePack(rawObj);
+    if (!res.pack) { showToast(res.error || 'Invalid Trip Pack format'); return null; }
+    const obj = res.pack;
+    const isUpdate = packs.some(p => p.id === obj.id);
+    packs = [obj, ...packs.filter(p => p.id !== obj.id)];
+    saveStorage(); renderPacks();
+    showToast(isUpdate ? `Updated "${obj.title}" (visited kept)!` : `Added "${obj.title}" (${obj.pins.length} stops)!`);
+    return obj;
+  }
+
+  $('btn-import-paste').onclick = () => {
+    const raw = sanitizeJsonText($('import-json-box').value);
+    if (!raw) { showToast('Paste JSON first'); return; }
+    const openB = (raw.match(/\{/g) || []).length;
+    const closeB = (raw.match(/\}/g) || []).length;
+    if (openB !== closeB) {
+      showToast(`Cut off JSON (${openB} "{" vs ${closeB} "}")—use File import`);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (saveImportedPack(parsed)) $('modal-add').classList.remove('open');
+    } catch { showToast('Invalid JSON syntax—use File import'); }
+  };
+
+  $('btn-backup-copy').onclick = () => {
+    const payload = JSON.stringify({ exported_at: new Date().toISOString(), packs }, null, 2);
+    safeCopyText(payload).then(ok => showToast(ok ? `Copied ${packs.length} packs backup!` : 'Could not copy backup'));
+  };
+  $('btn-backup-download').onclick = () => {
+    try {
+      const payload = JSON.stringify({ exported_at: new Date().toISOString(), packs }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pocketlore-backup-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Downloaded PocketLore backup!');
+    } catch { showToast('Download not supported here'); }
+  };
+
+  $('import-file-input').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(sanitizeJsonText(reader.result));
+        if (saveImportedPack(parsed)) $('modal-add').classList.remove('open');
+      } catch { showToast('Could not read .json file'); }
+    };
+    reader.readAsText(file);
+  };
+
+  document.querySelectorAll('[data-close]').forEach(btn => { btn.onclick = () => $(btn.dataset.close).classList.remove('open'); });
+  document.querySelectorAll('.modal-backdrop').forEach(bg => { bg.onclick = (e) => { if (e.target === bg) bg.classList.remove('open'); }; });
+
+  function checkMagicLink() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#pack=')) return;
+    try {
+      const pack = saveImportedPack(decodePack(hash.slice(6)));
+      if (pack) {
+        history.replaceState(null, '', window.location.pathname);
+        openSetup(pack);
+      }
+    } catch { showToast('Invalid or clipped Magic Link'); }
+  }
+
+  window.addEventListener('pagehide', () => { stopSpeech(); releaseWakeLock(); });
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = populateDeviceVoices;
+    populateDeviceVoices();
+  }
+  detectWebView();
+  loadStorage();
+  syncSettingsUI();
+  renderPacks();
+  checkMagicLink();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showToast('App updated—refreshing…');
+              setTimeout(() => window.location.reload(), 1200);
+            }
+          });
+        });
+      }).catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
