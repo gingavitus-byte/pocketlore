@@ -1,0 +1,3783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fdfaf4" />
+  <title>PocketLore — Your walk, your lore.</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --paper: #fcf8ee;
+      --paper-dark: #f1e8d4;
+      --card: #ffffff;
+      --ink: #1e242b;
+      --muted: #5b6572;
+      --navy: #1c3144;
+      --gold: #f4b932;
+      --gold-deep: #b87a08;
+      --teal: #1d6f72;
+      --crimson: #9e2a2b;
+      --indigo-ink: #243b6b;
+      --border: #e4dccb;
+      --green: #1e8e5a;
+      --radius: 18px;
+      --hand-font: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+
+    /* Header Banner (Wide Map-Trail Proportions Matching Reference) */
+    .hero {
+      position: relative;
+      background: #fcf8ee;
+      padding: 18px 16px 16px;
+      min-height: 124px;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+    .hero-bg-art {
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20900%20240%22%20preserveAspectRatio%3D%22xMaxYMid%20slice%22%3E%0A%20%20%3Crect%20width%3D%22900%22%20height%3D%22240%22%20fill%3D%22%23fcf8ee%22/%3E%0A%20%20%3Cpath%20d%3D%22M335%2C0%20C385%2C70%20455%2C102%20545%2C95%20C620%2C88%20675%2C132%20735%2C195%20C780%2C240%20845%2C240%20900%2C240%20L900%2C0%20Z%22%20fill%3D%22%23f7e7c4%22%20opacity%3D%220.92%22/%3E%0A%20%20%3Cpath%20d%3D%22M580%2C0%20C630%2C52%20710%2C48%20775%2C16%20C825%2C-8%20868%2C12%20900%2C38%20L900%2C0%20Z%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.88%22/%3E%0A%20%20%3Cellipse%20cx%3D%22535%22%20cy%3D%22156%22%20rx%3D%2250%22%20ry%3D%2220%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.94%22/%3E%0A%20%20%3Cpath%20d%3D%22M400%2C16%20C475%2C46%20465%2C136%20545%2C156%20C635%2C176%20695%2C92%20795%2C115%20C842%2C126%20872%2C160%20900%2C192%22%20fill%3D%22none%22%20stroke%3D%22%23c8b38a%22%20stroke-width%3D%223.2%22%20stroke-dasharray%3D%227%206%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Cg%20fill%3D%22%23d9b68c%22%20opacity%3D%220.88%22%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22368%22%20cy%3D%22120%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-15%20368%20120%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22390%22%20cy%3D%22130%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-8%20390%20130%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22414%22%20cy%3D%22124%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-12%20414%20124%29%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%23ffffff%22%20stroke%3D%22%23b9c6cf%22%20stroke-width%3D%221.6%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M380%2C58%20h30%20a8%2C8%200%200%2C0%200%2C-17%20a11%2C11%200%200%2C0%20-20%2C-3%20a8%2C8%200%200%2C0%20-10%2C20%20z%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M525%2C50%20h26%20a7%2C7%200%200%2C0%200%2C-15%20a9%2C9%200%200%2C0%20-18%2C-3%20a6%2C6%200%200%2C0%20-8%2C18%20z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28448%2C36%29%22%3E%0A%20%20%20%20%3Cline%20x1%3D%2239%22%20y1%3D%226%22%20x2%3D%2231%22%20y2%3D%2258%22%20stroke%3D%22%238a6540%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%2214%22%20width%3D%2230%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23d9944a%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%2224%22%20height%3D%2211%22%20rx%3D%225%22%20fill%3D%22%234f7c91%22%20stroke%3D%22%23315261%22%20stroke-width%3D%221.8%22/%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2230%22%20width%3D%2220%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%23c47b35%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%221.6%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28505%2C118%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C28%20H68%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M14%2C28%20V6%20M54%2C28%20V6%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C24%20Q7%2C14%2014%2C8%20Q34%2C26%2054%2C8%20Q61%2C14%2068%2C24%22%20fill%3D%22none%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%222.2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28695%2C88%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C6%20Q24%2C13%2048%2C6%22%20fill%3D%22none%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%225%22%20y1%3D%2217%22%20x2%3D%2243%22%20y2%3D%2217%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.4%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2212%22%20y1%3D%2211%22%20x2%3D%2212%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2236%22%20y1%3D%2211%22%20x2%3D%2236%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28816%2C92%29%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2224%22%20fill%3D%22%23fff7e2%22%20stroke%3D%22%238f6a32%22%20stroke-width%3D%222.4%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%23d4b47a%22%20stroke-width%3D%221.2%22%20stroke-dasharray%3D%222%202%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C10%2030%2C26%2026%2C24%2022%2C26%22%20fill%3D%22%23c84332%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C42%2030%2C26%2026%2C28%2022%2C26%22%20fill%3D%22%234f7c91%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%222.6%22%20fill%3D%22%238f6a32%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28605%2C44%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M11%2C0%20C5%2C0%200%2C5%200%2C11%20C0%2C19%2011%2C30%2011%2C30%20C11%2C30%2022%2C19%2022%2C11%20C22%2C5%2017%2C0%2011%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.7%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%224%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28710%2C160%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M9%2C0%20C4%2C0%200%2C4%200%2C9%20C0%2C15%209%2C23%209%2C23%20C9%2C23%2018%2C15%2018%2C9%20C18%2C4%2014%2C0%209%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.5%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%223.2%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%237da36b%22%20stroke%3D%22%234d6e3e%22%20stroke-width%3D%221.3%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22655%22%20cy%3D%22108%22%20r%3D%227.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22655%22%20y1%3D%22115%22%20x2%3D%22655%22%20y2%3D%22124%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22775%22%20cy%3D%22168%22%20r%3D%226.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22775%22%20y1%3D%22174%22%20x2%3D%22775%22%20y2%3D%22182%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
+      background-size: cover;
+      background-position: right center;
+      background-repeat: no-repeat;
+      opacity: 0.96;
+      pointer-events: none;
+    }
+    .hero-bg-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(252,248,238,0.82) 0%, rgba(252,248,238,0.45) 45%, rgba(252,248,238,0.02) 100%);
+    }
+    .hero-inner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      z-index: 1;
+    }
+    .logo-badge {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: #143642;
+      border: 2.5px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .logo-badge img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-title-wrap { flex: 1; min-width: 0; }
+    .hero-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #12171d;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .version-pill {
+      font-family: system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(28,49,68,0.1);
+      color: var(--navy);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: auto;
+    }
+    .hero-sub {
+      margin: 2px 0 0;
+      font-size: clamp(13px, 3.6vw, 14.5px);
+      color: #161c24;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    .hero-tagline {
+      margin: 3px 0 0;
+      font-size: clamp(12px, 3.3vw, 13.5px);
+      color: #1c3144;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+
+    /* Top Filter Bar: Tappable Pill Buttons (Stamps, Journal, All Cities, City Pills) */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .pill-btn {
+      flex-shrink: 0;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn.stamp-pill {
+      border-style: dashed;
+      border-color: #c89d42;
+      background: #fffdf7;
+      color: #5c4314;
+    }
+    .pill-btn.journal-pill {
+      border-color: #b7c9df;
+      background: #f7fbff;
+      color: #1c3144;
+    }
+    .pill-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    /* Walk Cards: Light theme (<100%) vs Dark theme (100% completed) */
+    .welcome-nudge {
+      margin: 12px 14px 0;
+      padding: 10px 13px;
+      background: #fffdf4;
+      border: 1.5px solid #edd99b;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #4a3512;
+      box-shadow: 0 2px 8px rgba(74, 54, 20, 0.06);
+    }
+    .welcome-nudge-btn {
+      border: none;
+      background: var(--navy);
+      color: #f4b932;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .welcome-nudge-x {
+      border: none;
+      background: transparent;
+      color: #8a7552;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+    .cards-wrap {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .walk-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-height: 146px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .walk-card:active { transform: scale(0.992); }
+
+    /* LIGHT CARD: In-progress & Yet-to-complete walks */
+    .walk-card.light-card {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 5px 16px rgba(30, 36, 43, 0.08);
+    }
+    .walk-card.light-card .walk-card-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.82;
+      z-index: 0;
+    }
+    .walk-card.light-card .walk-card-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(255,253,249,0.76) 0%, rgba(255,253,249,0.44) 55%, rgba(255,253,249,0.12) 100%);
+    }
+
+    /* DARK CARD: 100% Completed walks */
+    .walk-card.dark-card {
+      background: #1b2430;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 8px 22px rgba(15, 22, 32, 0.22);
+    }
+    .walk-card.dark-card .walk-card-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.56;
+      z-index: 0;
+    }
+    .walk-card.dark-card .walk-card-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14,20,28,0.45) 0%, rgba(14,20,28,0.84) 100%);
+    }
+
+    .card-top, .card-mid, .card-bot { position: relative; z-index: 1; }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .city-tag {
+      background: #f5ebd6;
+      color: #5c4314;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .walk-card.dark-card .status-pill {
+      background: rgba(18, 25, 34, 0.84);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.22);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .walk-card.light-card .status-pill {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .menu-dots {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: none;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .walk-card.dark-card .menu-dots {
+      background: rgba(18,25,34,0.72);
+      color: #fff;
+    }
+    .walk-card.light-card .menu-dots {
+      background: rgba(255,255,255,0.9);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      margin: 8px 0 3px;
+      font-family: Georgia, serif;
+      font-size: 19px;
+      line-height: 1.18;
+      font-weight: 800;
+    }
+    .walk-card.light-card .card-title {
+      color: #161c24;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+    }
+    .walk-card.dark-card .card-title {
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+    }
+    .card-meta {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .walk-card.light-card .card-meta { color: #3d4652; }
+    .walk-card.dark-card .card-meta { color: rgba(255,255,255,0.9); }
+
+    .card-bot {
+      margin-top: 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .progress-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+    .progress-bar {
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .walk-card.light-card .progress-bar { background: rgba(28, 49, 68, 0.14); }
+    .walk-card.dark-card .progress-bar { background: rgba(255, 255, 255, 0.24); }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold) 0%, #22c55e 100%);
+      border-radius: 999px;
+    }
+    .progress-label {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .walk-card.light-card .progress-label { color: #334155; }
+    .walk-card.dark-card .progress-label { color: #e5e7eb; }
+
+    /* Completed Card Actions: All-Gold COMPLETED Medal + Journal Pill */
+    .completed-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .journal-card-btn {
+      background: rgba(255, 253, 247, 0.96);
+      color: var(--navy);
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    .gold-medal {
+      width: 60px;
+      height: 60px;
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+    }
+    .gold-medal svg {
+      width: 60px;
+      height: 60px;
+      display: block;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(250, 247, 240, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      z-index: 40;
+    }
+    .dock-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .dock-btn.gold { background: var(--gold); color: #241900; }
+    .dock-btn.navy { background: var(--navy); color: #fff; }
+
+    /* Non-Intrusive Toast Banner (Hydration + Photo Save Feedback) */
+    .app-toast {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      background: #16222f;
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      border-radius: 14px;
+      padding: 11px 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      z-index: 98;
+      transform: translateY(-140%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .app-toast.show { transform: translateY(0); }
+    .app-toast-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+    .app-toast-body { flex: 1; min-width: 0; }
+    .app-toast-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .app-toast-msg {
+      font-size: 13px;
+      line-height: 1.35;
+      margin-top: 2px;
+      color: #f1f5f9;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 32, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 70;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--paper);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 26px;
+      overflow-y: auto;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.24);
+      border-top: 3px solid #d4c4a3;
+    }
+    .modal-sheet.stamp-book-sheet {
+      background: #fdf8ec;
+      border: 4px solid #6b4423;
+      border-bottom: none;
+      box-shadow: inset 0 0 0 2px #d9c39b, 0 -8px 30px rgba(0,0,0,0.34);
+      padding-top: 0;
+    }
+    .stamp-hero-banner {
+      position: relative;
+      margin: 0 -16px 12px;
+      padding: 18px 16px 14px;
+      background-color: #fdf8ec;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20900%20240%22%20preserveAspectRatio%3D%22xMaxYMid%20slice%22%3E%0A%20%20%3Crect%20width%3D%22900%22%20height%3D%22240%22%20fill%3D%22%23fcf8ee%22/%3E%0A%20%20%3Cpath%20d%3D%22M335%2C0%20C385%2C70%20455%2C102%20545%2C95%20C620%2C88%20675%2C132%20735%2C195%20C780%2C240%20845%2C240%20900%2C240%20L900%2C0%20Z%22%20fill%3D%22%23f7e7c4%22%20opacity%3D%220.92%22/%3E%0A%20%20%3Cpath%20d%3D%22M580%2C0%20C630%2C52%20710%2C48%20775%2C16%20C825%2C-8%20868%2C12%20900%2C38%20L900%2C0%20Z%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.88%22/%3E%0A%20%20%3Cellipse%20cx%3D%22535%22%20cy%3D%22156%22%20rx%3D%2250%22%20ry%3D%2220%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.94%22/%3E%0A%20%20%3Cpath%20d%3D%22M400%2C16%20C475%2C46%20465%2C136%20545%2C156%20C635%2C176%20695%2C92%20795%2C115%20C842%2C126%20872%2C160%20900%2C192%22%20fill%3D%22none%22%20stroke%3D%22%23c8b38a%22%20stroke-width%3D%223.2%22%20stroke-dasharray%3D%227%206%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Cg%20fill%3D%22%23d9b68c%22%20opacity%3D%220.88%22%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22368%22%20cy%3D%22120%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-15%20368%20120%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22390%22%20cy%3D%22130%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-8%20390%20130%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22414%22%20cy%3D%22124%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-12%20414%20124%29%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%23ffffff%22%20stroke%3D%22%23b9c6cf%22%20stroke-width%3D%221.6%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M380%2C58%20h30%20a8%2C8%200%200%2C0%200%2C-17%20a11%2C11%200%200%2C0%20-20%2C-3%20a8%2C8%200%200%2C0%20-10%2C20%20z%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M525%2C50%20h26%20a7%2C7%200%200%2C0%200%2C-15%20a9%2C9%200%200%2C0%20-18%2C-3%20a6%2C6%200%200%2C0%20-8%2C18%20z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28448%2C36%29%22%3E%0A%20%20%20%20%3Cline%20x1%3D%2239%22%20y1%3D%226%22%20x2%3D%2231%22%20y2%3D%2258%22%20stroke%3D%22%238a6540%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%2214%22%20width%3D%2230%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23d9944a%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%2224%22%20height%3D%2211%22%20rx%3D%225%22%20fill%3D%22%234f7c91%22%20stroke%3D%22%23315261%22%20stroke-width%3D%221.8%22/%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2230%22%20width%3D%2220%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%23c47b35%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%221.6%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28505%2C118%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C28%20H68%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M14%2C28%20V6%20M54%2C28%20V6%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C24%20Q7%2C14%2014%2C8%20Q34%2C26%2054%2C8%20Q61%2C14%2068%2C24%22%20fill%3D%22none%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%222.2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28695%2C88%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C6%20Q24%2C13%2048%2C6%22%20fill%3D%22none%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%225%22%20y1%3D%2217%22%20x2%3D%2243%22%20y2%3D%2217%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.4%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2212%22%20y1%3D%2211%22%20x2%3D%2212%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2236%22%20y1%3D%2211%22%20x2%3D%2236%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28816%2C92%29%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2224%22%20fill%3D%22%23fff7e2%22%20stroke%3D%22%238f6a32%22%20stroke-width%3D%222.4%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%23d4b47a%22%20stroke-width%3D%221.2%22%20stroke-dasharray%3D%222%202%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C10%2030%2C26%2026%2C24%2022%2C26%22%20fill%3D%22%23c84332%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C42%2030%2C26%2026%2C28%2022%2C26%22%20fill%3D%22%234f7c91%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%222.6%22%20fill%3D%22%238f6a32%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28605%2C44%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M11%2C0%20C5%2C0%200%2C5%200%2C11%20C0%2C19%2011%2C30%2011%2C30%20C11%2C30%2022%2C19%2022%2C11%20C22%2C5%2017%2C0%2011%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.7%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%224%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28710%2C160%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M9%2C0%20C4%2C0%200%2C4%200%2C9%20C0%2C15%209%2C23%209%2C23%20C9%2C23%2018%2C15%2018%2C9%20C18%2C4%2014%2C0%209%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.5%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%223.2%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%237da36b%22%20stroke%3D%22%234d6e3e%22%20stroke-width%3D%221.3%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22655%22%20cy%3D%22108%22%20r%3D%227.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22655%22%20y1%3D%22115%22%20x2%3D%22655%22%20y2%3D%22124%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22775%22%20cy%3D%22168%22%20r%3D%226.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22775%22%20y1%3D%22174%22%20x2%3D%22775%22%20y2%3D%22182%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
+      background-size: cover;
+      background-position: right center;
+      border-bottom: 1.5px dashed #d4c4a3;
+      overflow: hidden;
+    }
+    .stamp-hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(253,248,236,0.88) 0%, rgba(253,248,236,0.58) 52%, rgba(253,248,236,0.04) 100%);
+      pointer-events: none;
+    }
+    .journal-sheet {
+      padding-top: 0;
+    }
+    .journal-hero-banner {
+      position: relative;
+      margin: 0 -16px 12px;
+      padding: 18px 16px 14px;
+      background-color: #fdf8ec;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20900%20240%22%20preserveAspectRatio%3D%22xMaxYMid%20slice%22%3E%0A%20%20%3Crect%20width%3D%22900%22%20height%3D%22240%22%20fill%3D%22%23fcf8ee%22/%3E%0A%20%20%3Cpath%20d%3D%22M335%2C0%20C385%2C70%20455%2C102%20545%2C95%20C620%2C88%20675%2C132%20735%2C195%20C780%2C240%20845%2C240%20900%2C240%20L900%2C0%20Z%22%20fill%3D%22%23f7e7c4%22%20opacity%3D%220.92%22/%3E%0A%20%20%3Cpath%20d%3D%22M580%2C0%20C630%2C52%20710%2C48%20775%2C16%20C825%2C-8%20868%2C12%20900%2C38%20L900%2C0%20Z%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.88%22/%3E%0A%20%20%3Cellipse%20cx%3D%22535%22%20cy%3D%22156%22%20rx%3D%2250%22%20ry%3D%2220%22%20fill%3D%22%23d8ecf2%22%20opacity%3D%220.94%22/%3E%0A%20%20%3Cpath%20d%3D%22M400%2C16%20C475%2C46%20465%2C136%20545%2C156%20C635%2C176%20695%2C92%20795%2C115%20C842%2C126%20872%2C160%20900%2C192%22%20fill%3D%22none%22%20stroke%3D%22%23c8b38a%22%20stroke-width%3D%223.2%22%20stroke-dasharray%3D%227%206%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Cg%20fill%3D%22%23d9b68c%22%20opacity%3D%220.88%22%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22368%22%20cy%3D%22120%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-15%20368%20120%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22390%22%20cy%3D%22130%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-8%20390%20130%29%22/%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22414%22%20cy%3D%22124%22%20rx%3D%226.5%22%20ry%3D%223.4%22%20transform%3D%22rotate%28-12%20414%20124%29%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%23ffffff%22%20stroke%3D%22%23b9c6cf%22%20stroke-width%3D%221.6%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M380%2C58%20h30%20a8%2C8%200%200%2C0%200%2C-17%20a11%2C11%200%200%2C0%20-20%2C-3%20a8%2C8%200%200%2C0%20-10%2C20%20z%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M525%2C50%20h26%20a7%2C7%200%200%2C0%200%2C-15%20a9%2C9%200%200%2C0%20-18%2C-3%20a6%2C6%200%200%2C0%20-8%2C18%20z%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28448%2C36%29%22%3E%0A%20%20%20%20%3Cline%20x1%3D%2239%22%20y1%3D%226%22%20x2%3D%2231%22%20y2%3D%2258%22%20stroke%3D%22%238a6540%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%2214%22%20width%3D%2230%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23d9944a%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%2224%22%20height%3D%2211%22%20rx%3D%225%22%20fill%3D%22%234f7c91%22%20stroke%3D%22%23315261%22%20stroke-width%3D%221.8%22/%3E%0A%20%20%20%20%3Crect%20x%3D%229%22%20y%3D%2230%22%20width%3D%2220%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22%23c47b35%22%20stroke%3D%22%236e4720%22%20stroke-width%3D%221.6%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28505%2C118%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C28%20H68%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M14%2C28%20V6%20M54%2C28%20V6%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%223.2%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C24%20Q7%2C14%2014%2C8%20Q34%2C26%2054%2C8%20Q61%2C14%2068%2C24%22%20fill%3D%22none%22%20stroke%3D%22%23b84a39%22%20stroke-width%3D%222.2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28695%2C88%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M0%2C6%20Q24%2C13%2048%2C6%22%20fill%3D%22none%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%225%22%20y1%3D%2217%22%20x2%3D%2243%22%20y2%3D%2217%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.4%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2212%22%20y1%3D%2211%22%20x2%3D%2212%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%2236%22%20y1%3D%2211%22%20x2%3D%2236%22%20y2%3D%2246%22%20stroke%3D%22%23c84332%22%20stroke-width%3D%223.8%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28816%2C92%29%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2224%22%20fill%3D%22%23fff7e2%22%20stroke%3D%22%238f6a32%22%20stroke-width%3D%222.4%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%23d4b47a%22%20stroke-width%3D%221.2%22%20stroke-dasharray%3D%222%202%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C10%2030%2C26%2026%2C24%2022%2C26%22%20fill%3D%22%23c84332%22/%3E%0A%20%20%20%20%3Cpolygon%20points%3D%2226%2C42%2030%2C26%2026%2C28%2022%2C26%22%20fill%3D%22%234f7c91%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2226%22%20cy%3D%2226%22%20r%3D%222.6%22%20fill%3D%22%238f6a32%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28605%2C44%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M11%2C0%20C5%2C0%200%2C5%200%2C11%20C0%2C19%2011%2C30%2011%2C30%20C11%2C30%2022%2C19%2022%2C11%20C22%2C5%2017%2C0%2011%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.7%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2211%22%20cy%3D%2211%22%20r%3D%224%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20transform%3D%22translate%28710%2C160%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M9%2C0%20C4%2C0%200%2C4%200%2C9%20C0%2C15%209%2C23%209%2C23%20C9%2C23%2018%2C15%2018%2C9%20C18%2C4%2014%2C0%209%2C0%20Z%22%20fill%3D%22%23d94e3f%22%20stroke%3D%22%237d251b%22%20stroke-width%3D%221.5%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%229%22%20cy%3D%229%22%20r%3D%223.2%22%20fill%3D%22%23fff7e2%22/%3E%0A%20%20%3C/g%3E%0A%20%20%3Cg%20fill%3D%22%237da36b%22%20stroke%3D%22%234d6e3e%22%20stroke-width%3D%221.3%22%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22655%22%20cy%3D%22108%22%20r%3D%227.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22655%22%20y1%3D%22115%22%20x2%3D%22655%22%20y2%3D%22124%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22775%22%20cy%3D%22168%22%20r%3D%226.5%22/%3E%0A%20%20%20%20%3Cline%20x1%3D%22775%22%20y1%3D%22174%22%20x2%3D%22775%22%20y2%3D%22182%22%20stroke%3D%22%237d5c3b%22%20stroke-width%3D%222%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
+      background-size: cover;
+      background-position: right center;
+      border-bottom: 1.5px dashed #d4c4a3;
+      overflow: hidden;
+    }
+    .journal-hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(253,248,236,0.90) 0%, rgba(253,248,236,0.68) 55%, rgba(253,248,236,0.06) 100%);
+      pointer-events: none;
+    }
+    .stamp-hero-content {
+      position: relative;
+      z-index: 1;
+    }
+    .stamp-book-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #6b3818;
+      color: #f6e3b4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(64, 34, 10, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .modal-title {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 21px;
+      font-weight: 800;
+      color: #2b2112;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .close-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid #d4c4a3;
+      background: #fffdf8;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       IDENTITY 1: LOCATION STAMPS ALBUM (3x5 Swipable Grid)
+       Scalloped Gold-Foil Collectible Medallions
+       ============================================================ */
+    .album-page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--paper-dark);
+      border: 1.5px dashed #bfa97a;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin: 8px 0 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #5c4314;
+    }
+    .stamp-grid-3x5 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px 8px;
+      touch-action: pan-y;
+    }
+    .medallion-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 4px 2px;
+    }
+    .medallion-svg-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 8px rgba(45, 30, 10, 0.22));
+    }
+    .medallion-slot.locked .medallion-svg-wrap {
+      filter: drop-shadow(0 2px 4px rgba(45, 30, 10, 0.1));
+      opacity: 0.82;
+    }
+    .medallion-num-badge {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff3b0, #e6a825 65%, #a86f00);
+      border: 1.5px solid #fff8dc;
+      color: #3d2400;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+      z-index: 2;
+    }
+    .medallion-slot.locked .medallion-num-badge {
+      background: #d8ccb4;
+      border-color: #f3ece0;
+      color: #6b5b3e;
+    }
+    .medallion-caption {
+      margin-top: 5px;
+      font-family: Georgia, serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #2b2112;
+      line-height: 1.15;
+      max-width: 100px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .medallion-status-pill {
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #efe5cf;
+      color: #6e5834;
+    }
+    .medallion-slot.unlocked .medallion-status-pill {
+      background: #fef3c7;
+      color: #8a5a00;
+      border: 1px solid #e6b84c;
+    }
+    .album-pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      gap: 8px;
+    }
+
+    /* ============================================================
+       IDENTITY 2: TRIP JOURNAL (Handwritten Font + Bedroom-Mirror
+       Scrapbooked Polaroids + Dual Camera/Gallery Capture)
+       ============================================================ */
+    .journal-album-sheet {
+      background: #fffdf8;
+      border: 2px dashed #c2ae83;
+      border-radius: 16px;
+      padding: 13px 13px 16px;
+      margin-top: 13px;
+      box-shadow: 0 4px 12px rgba(74, 54, 20, 0.08);
+      position: relative;
+    }
+    .journal-postmark-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px dashed #dfd2b5;
+      padding-bottom: 8px;
+    }
+    .journal-stop-title {
+      font-family: Georgia, serif;
+      font-weight: 800;
+      font-size: 15.5px;
+      color: #241b0e;
+    }
+    .journal-city-meta {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #7a6644;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+    .journal-postmark-badge {
+      flex-shrink: 0;
+      border: 1.5px solid rgba(158, 42, 43, 0.58);
+      color: var(--crimson);
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 9.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      transform: rotate(-2deg);
+      background: rgba(158, 42, 43, 0.04);
+    }
+    .journal-handwritten-input {
+      width: 100%;
+      margin-top: 10px;
+      border: none;
+      border-bottom: 1.5px dashed #cbb891;
+      background: repeating-linear-gradient(
+        transparent,
+        transparent 27px,
+        rgba(194, 174, 131, 0.25) 28px
+      );
+      padding: 4px 4px 6px;
+      font-family: var(--hand-font);
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--indigo-ink);
+      outline: none;
+      resize: vertical;
+    }
+    .journal-handwritten-input::placeholder {
+      color: #9e8d6c;
+      font-family: var(--hand-font);
+      font-size: 20px;
+    }
+
+    /* Bedroom-Mirror Polaroid Collage */
+    .mirror-polaroid-board {
+      margin-top: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 4px 2px;
+    }
+    .mirror-polaroid {
+      position: relative;
+      width: 132px;
+      background: #ffffff;
+      border: 1px solid #e2d9c5;
+      padding: 8px 8px 10px;
+      border-radius: 3px;
+      box-shadow: 0 7px 16px rgba(38, 28, 12, 0.22), 0 1px 3px rgba(0,0,0,0.1);
+      transition: transform 0.18s ease;
+      cursor: pointer;
+    }
+    .mirror-polaroid:nth-child(3n+1) { transform: rotate(-2.6deg); }
+    .mirror-polaroid:nth-child(3n+2) { transform: rotate(2.2deg); margin-top: 4px; }
+    .mirror-polaroid:nth-child(3n+3) { transform: rotate(-1.2deg); }
+    .mirror-polaroid:active { transform: scale(1.03) rotate(0deg); }
+
+    .mirror-polaroid::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 44px;
+      height: 14px;
+      background: rgba(244, 185, 50, 0.55);
+      border-left: 1px dashed rgba(184, 122, 8, 0.35);
+      border-right: 1px dashed rgba(184, 122, 8, 0.35);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .mirror-polaroid:nth-child(even)::before {
+      background: rgba(125, 179, 176, 0.52);
+      transform: translateX(-50%) rotate(3deg);
+    }
+    .mirror-polaroid img {
+      width: 114px;
+      height: 108px;
+      object-fit: cover;
+      display: block;
+      background: #eee7d7;
+      border: 1px solid #efe8d8;
+    }
+    .polaroid-caption {
+      margin-top: 6px;
+      font-family: var(--hand-font);
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #2b2112;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .remove-photo-btn {
+      position: absolute;
+      top: -7px; right: -7px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      background: var(--crimson);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+    .photo-action-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      justify-content: center;
+    }
+    .photo-stamp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paper-dark);
+      color: #3d2c0e;
+      border: 1.5px dashed #b99e6b;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .photo-stamp-btn.camera-primary {
+      background: #fff8e6;
+      border-color: var(--gold-deep);
+      color: #4a3000;
+    }
+    .photo-helper-hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #7a6644;
+      line-height: 1.35;
+    }
+
+    /* Polaroid Lightbox Preview */
+    .polaroid-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 28, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 95;
+    }
+    .polaroid-lightbox.open { display: flex; }
+    .lightbox-card {
+      background: #fff;
+      padding: 14px 14px 20px;
+      border-radius: 6px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+    .lightbox-card img {
+      width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      display: block;
+    }
+    .lightbox-caption {
+      margin-top: 10px;
+      font-family: var(--hand-font);
+      font-size: 24px;
+      font-weight: 700;
+      color: #241b0e;
+    }
+    .lightbox-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* Active Walk Screen (Overview / Pack Setup Layout + Live Map View) */
+    .walk-view {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--paper);
+      z-index: 60;
+      flex-direction: column;
+    }
+    .walk-view.open { display: flex; }
+    .walk-topbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: #faf7f0;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .walk-exit-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .walk-title-ellipsis {
+      flex: 1;
+      min-width: 0;
+      font-family: Georgia, serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .awake-pill {
+      border: 1.5px solid #a7d7b8;
+      background: #eaf7ee;
+      color: #166534;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .awake-pill.off {
+      border-color: var(--border);
+      background: #f5f1e6;
+      color: var(--muted);
+    }
+    .demo-pill-top {
+      border: 1.5px solid #e5b7a6;
+      background: #fdf2ee;
+      color: var(--crimson);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .demo-pill-top.wander {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .demo-pill-top.guided {
+      border-color: var(--border);
+      background: #fff;
+      color: var(--navy);
+    }
+    .walk-menu-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Overview Scrollable Body */
+    .walk-overview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 32px;
+      background: #fcf8ee;
+    }
+    .walk-hero-card {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 162px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: #1b2430;
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(15, 22, 32, 0.22);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .walk-hero-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.72;
+      z-index: 0;
+    }
+    .walk-hero-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14,20,28,0.22) 0%, rgba(14,20,28,0.86) 100%);
+    }
+    .walk-hero-content { position: relative; z-index: 1; }
+    .walk-hero-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .hero-meta-chip {
+      background: rgba(20, 28, 38, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .hero-meta-chip.city {
+      background: #f5ebd6;
+      color: #5c4314;
+      border-color: transparent;
+    }
+    .walk-hero-title {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 22px;
+      line-height: 1.18;
+      font-weight: 900;
+      color: #fff;
+    }
+    .walk-hero-sub {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      color: rgba(255,255,255,0.9);
+      font-weight: 600;
+    }
+
+    .section-eyebrow {
+      margin: 14px 0 2px;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4a3a22;
+    }
+    .section-sub-hint {
+      margin: 0 0 9px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 2-Column Interest Toggle Cards (Matching Reference) */
+    .interest-grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .interest-tile {
+      border: 1.5px solid #e4dccb;
+      background: #ffffff;
+      border-radius: 13px;
+      padding: 10px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(30,36,43,0.05);
+      text-align: left;
+    }
+    .interest-tile.span-2 {
+      grid-column: 1 / -1;
+    }
+    .interest-tile.off {
+      opacity: 0.62;
+      background: #f5f1e6;
+    }
+    .interest-tile-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .interest-vip {
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #e6b84c;
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 9.5px;
+      font-weight: 900;
+    }
+    .on-pill {
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 900;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      flex-shrink: 0;
+    }
+    .interest-tile.off .on-pill {
+      background: #e5e7eb;
+      color: #4b5563;
+      border-color: #d1d5db;
+    }
+
+    /* Stops List in Overview */
+    .overview-stops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .overview-stop-row {
+      background: #ffffff;
+      border: 1.5px solid #e8e0cf;
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .overview-stop-row:active { transform: scale(0.992); }
+    .overview-stop-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+    .overview-num-circle {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: #243b6b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .overview-stop-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .overview-stop-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .overview-cat-pill {
+      flex-shrink: 0;
+      background: #f5f1e6;
+      border: 1px solid #dfd5c0;
+      color: #4a3a22;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* Action Launchpad Card (Matching Reference) */
+    .launchpad-card {
+      margin-top: 14px;
+      background: #fdf3d7;
+      border: 1.5px solid #e6c675;
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .launchpad-note {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #5c4314;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .launchpad-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .launch-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .launch-btn small { font-size: 10.5px; font-weight: 600; opacity: 0.9; }
+    .launch-btn.guided { background: #f4b932; color: #241900; }
+    .launch-btn.wander { background: #0f766e; color: #ffffff; }
+    .launch-btn.demo { background: #ffffff; color: var(--ink); border: 1.5px solid #d4c4a3; }
+    .launch-btn.reset { background: #ffffff; color: var(--ink); border: 1.5px solid #d4c4a3; }
+
+    /* Live Map & Single-Stop Sub-View (When user taps Start Guided GPS / Wander / Demo) */
+    .walk-live-stage {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .walk-live-stage.open { display: flex; }
+    .walk-map-wrap {
+      position: relative;
+      height: 235px;
+      width: 100%;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    #walkMap { height: 100%; width: 100%; }
+    .map-at-pill {
+      position: absolute;
+      top: 10px; left: 10px; z-index: 450;
+      background: rgba(255,255,255,0.94); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700;
+      color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+      max-width: 72%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .map-float-btns {
+      position: absolute; bottom: 10px; right: 10px; z-index: 450;
+      display: flex; gap: 7px;
+    }
+    .map-float-btn {
+      background: rgba(255,255,255,0.96); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800;
+      color: var(--ink); box-shadow: 0 3px 10px rgba(0,0,0,0.16); cursor: pointer;
+    }
+    .num-pin-icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #e68a00; color: #ffffff; border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 12.5px;
+    }
+    .num-pin-icon.active-pin { background: #1c3144; border-color: #f4b932; transform: scale(1.16); }
+    .num-pin-icon.visited-pin { background: #1e8e5a; }
+
+    .walk-stop-body {
+      flex: 1; overflow-y: auto; padding: 12px 14px 86px; background: #ffffff;
+    }
+    .stop-progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .stop-count-pill {
+      border: 1.5px solid #c7d6e6; background: #f4f8fc; color: var(--navy);
+      border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800;
+    }
+    .stop-mini-bar { flex: 1; height: 6px; background: #e9e4d8; border-radius: 999px; overflow: hidden; }
+    .stop-mini-fill { height: 100%; background: linear-gradient(90deg, var(--gold) 0%, #22c55e 100%); }
+    .stop-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .stop-main-title { margin: 0; font-family: Georgia, serif; font-size: 22px; line-height: 1.18; font-weight: 800; }
+    .stop-arrived-tag { font-size: 12px; font-weight: 800; color: var(--crimson); white-space: nowrap; margin-top: 4px; }
+    .stop-action-pills { display: flex; align-items: center; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+    .stop-action-pill {
+      border: 1.5px solid var(--border); background: #fff; color: var(--navy);
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    }
+    .stop-action-pill.blue-pill { border-color: #c3daf0; background: #f5faff; }
+    .stop-summary-box {
+      margin-top: 11px; background: #fffdf4; border: 1.5px solid #edd99b;
+      border-radius: 14px; padding: 11px 12px;
+    }
+    .stop-badges-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; flex-wrap: wrap; }
+    .stop-tag-chip { background: #f7e6b5; color: #6b4c08; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .stop-summary-text { margin: 0; font-size: 13.5px; line-height: 1.42; color: #242b33; }
+    .stop-menu-hl { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: #5c4314; }
+    .lens-tabs-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 11px; }
+    .lens-tab-btn {
+      border: 1.5px solid var(--border); background: #faf7f0; color: var(--ink);
+      border-radius: 12px; padding: 7px 3px; font-size: 11px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .lens-tab-btn .lens-ico { font-size: 15px; line-height: 1; }
+    .lens-tab-btn.active { background: #fffdf4; border-color: var(--gold); box-shadow: 0 2px 6px rgba(244,185,50,0.28); color: #4a3000; }
+    .lens-content-box { margin-top: 9px; background: #f6f3ec; border: 1px solid #e4dccb; border-radius: 14px; padding: 12px 13px; font-size: 13.5px; line-height: 1.48; }
+
+    .walk-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; align-items: center; gap: 8px; z-index: 65;
+    }
+    .player-ctrl-btn {
+      width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #faf7f0; color: var(--ink); font-size: 16px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .player-ctrl-btn.primary-play { background: var(--navy); border-color: var(--navy); color: #f4b932; transition: box-shadow 0.2s ease; }
+    .player-ctrl-btn.primary-play.playing { animation: audioPulse 1.6s ease-in-out infinite; }
+    @keyframes audioPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(244, 185, 50, 0.28); }
+      50% { box-shadow: 0 0 0 7px rgba(244, 185, 50, 0.52); }
+    }
+    .walk-bottom-bar.is-playing::before {
+      content: ""; position: absolute; top: -2px; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent 0%, #f4b932 35%, #22c55e 65%, transparent 100%);
+      background-size: 200% 100%; animation: nowPlayingShimmer 1.8s linear infinite;
+    }
+    @keyframes nowPlayingShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .next-pin-btn {
+      flex: 1; height: 44px; border: none; border-radius: 12px;
+      background: linear-gradient(180deg, #f4c145 0%, #dca01d 100%);
+      color: #2b1d00; font-size: 14.5px; font-weight: 900; cursor: pointer;
+    }
+
+    .drawer-stop-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 11px; border: 1.5px solid var(--border); border-radius: 12px;
+      background: #fff; margin-bottom: 8px; cursor: pointer;
+    }
+    .drawer-stop-item.active { border-color: var(--gold-deep); background: #fffdf4; }
+    .drawer-stop-item.visited { border-color: var(--green); }
+    .hydration-chip {
+      margin-top: 8px; font-size: 12px; background: #f0f9ff; color: #0369a1;
+      border: 1px solid #bae6fd; border-radius: 8px; padding: 6px 9px;
+    }
+    .import-tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .import-util-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--ink);
+      border-radius: 12px; padding: 10px 10px; font-size: 12.5px; font-weight: 800;
+      cursor: pointer; text-align: center; display: inline-flex; align-items: center;
+      justify-content: center; gap: 5px;
+    }
+    .import-util-btn.warn { border-color: #f5c2c7; background: #fff5f5; color: var(--crimson); }
+    .import-divider { margin: 14px 0 10px; border: none; border-top: 1.5px dashed #d4c4a3; }
+    .ai-field-label { display: block; font-size: 11.5px; font-weight: 800; color: #5c4314; text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 0 4px; }
+    .ai-input { width: 100%; border: 1.5px solid var(--border); border-radius: 11px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; background: #fff; color: var(--ink); }
+    .ai-vibe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
+    .ai-vibe-btn { border: 1.5px solid var(--border); background: #fff; color: var(--ink); border-radius: 11px; padding: 8px 9px; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; line-height: 1.25; }
+    .ai-vibe-btn.active { background: #fff8e1; border-color: var(--gold-deep); color: #4a3000; box-shadow: 0 2px 6px rgba(184, 122, 8, 0.16); }
+
+  </style>
+</head>
+<body>
+
+  <!-- Non-Intrusive Toast Banner (Hydration + Photo Save Feedback) -->
+  <div id="appToast" class="app-toast" onclick="dismissAppToast()">
+    <div id="appToastIcon" class="app-toast-icon">💧</div>
+    <div class="app-toast-body">
+      <div id="appToastTitle" class="app-toast-title">10,000 Steps (~7.5 km) · Hydration Check</div>
+      <div id="appToastMsg" class="app-toast-msg">Good time for a quick water break or cold drink.</div>
+    </div>
+  </div>
+
+  <!-- Polaroid Lightbox with "Save Framed Polaroid" Export -->
+  <div id="polaroidLightbox" class="polaroid-lightbox" onclick="this.classList.remove('open')">
+    <div class="lightbox-card" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="Snapshot" />
+      <div id="lightboxCaption" class="lightbox-caption"></div>
+      <div class="lightbox-actions">
+        <button class="pill-btn stamp-pill" onclick="downloadFramedPolaroid()">⬇ Save Framed Polaroid</button>
+        <button class="pill-btn" onclick="document.getElementById('polaroidLightbox').classList.remove('open')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stamp Inspector Lightbox -->
+  <div id="stampInspectModal" class="polaroid-lightbox" onclick="this.classList.remove('open')">
+    <div class="stamp-inspect-card" onclick="event.stopPropagation()">
+      <div id="stampInspectSvg" class="stamp-inspect-svg"></div>
+      <h3 id="stampInspectTitle" class="stamp-inspect-title"></h3>
+      <p id="stampInspectMeta" class="stamp-inspect-meta"></p>
+      <div id="stampInspectHint" class="stamp-inspect-hint"></div>
+      <div class="lightbox-actions">
+        <button id="saveStampCardBtn" class="pill-btn stamp-pill" onclick="downloadStampCard()">⬇ Save Stamp Card</button>
+        <button class="pill-btn" onclick="document.getElementById('stampInspectModal').classList.remove('open')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="hero">
+    <div id="heroBgArt" class="hero-bg-art"></div>
+    <div class="hero-inner">
+      <div class="logo-badge">
+        <img src="icon.png" alt="PocketLore" onerror="this.style.display='none';this.parentNode.textContent='🧭';" />
+      </div>
+      <div class="hero-title-wrap">
+        <h1 class="hero-title">PocketLore</h1>
+        <p class="hero-sub">Your walk, your lore.</p>
+        <p class="hero-tagline">📍 Pin it. &nbsp;🥾 Walk it. &nbsp;📤 Share it.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filter Bar: Separate "Location Stamps" + "Trip Journal" + City Pills -->
+  <nav id="filterBar" class="filter-bar"></nav>
+
+  <!-- First-Time Welcome Nudge -->
+  <div id="welcomeNudge" class="welcome-nudge" style="display:none;">
+    <span>✨ <strong>New here?</strong> Preview a walk from your couch with the Shinjuku Demo.</span>
+    <button class="welcome-nudge-btn" onclick="openWalk('shinjuku-demo')">Try Demo</button>
+    <button class="welcome-nudge-x" onclick="dismissWelcomeNudge()" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- Trip Cards -->
+  <main id="cardsWrap" class="cards-wrap"></main>
+
+  <!-- Bottom Dock -->
+  <footer class="bottom-dock">
+    <button class="dock-btn gold" onclick="openAiBuilderModal()">✨ Build with AI</button>
+    <button class="dock-btn navy" onclick="openImportModal()">+ Add Trip Pack</button>
+  </footer>
+
+  <!-- Active Walk View (Overview / Pack Setup + Live Map Stage) -->
+  <section id="walkView" class="walk-view">
+    <div class="walk-topbar">
+      <button id="walkBackOrOverviewBtn" class="walk-exit-btn" onclick="handleWalkTopBack()">← Exit</button>
+      <div id="walkViewTitle" class="walk-title-ellipsis">Walk</div>
+      <button id="awakeToggleBtn" class="awake-pill off" onclick="toggleWakeLock()">☀️ Awake</button>
+      <button id="modeCycleBtn" class="demo-pill-top" onclick="cycleWalkMode()">DEMO</button>
+      <button class="walk-menu-btn" onclick="openWalkToolsMenu()" title="Walk Tools">⋮</button>
+    </div>
+
+    <!-- OVERVIEW / PACK SETUP VIEW (Matches 1000004794.png) -->
+    <div id="walkOverviewStage" class="walk-overview-scroll">
+      <div class="walk-hero-card">
+        <div id="walkHeroBg" class="walk-hero-bg"></div>
+        <div class="walk-hero-content">
+          <div id="walkHeroChips" class="walk-hero-chips"></div>
+          <h2 id="walkHeroTitle" class="walk-hero-title"></h2>
+          <p id="walkHeroSub" class="walk-hero-sub"></p>
+        </div>
+      </div>
+
+      <div class="section-eyebrow">Select Your Interests (Spoken in Order)</div>
+      <div class="section-sub-hint">Audio triggers automatically as you walk</div>
+      <div id="interestTogglesGrid" class="interest-grid-2col"></div>
+
+      <div class="section-eyebrow" style="margin-top:16px;">Stops in This Walk</div>
+      <div id="overviewStopsList" class="overview-stops-list" style="margin-top:8px;"></div>
+
+      <div class="launchpad-card">
+        <div class="launchpad-note">
+          ☀️ Keep screen open for hands-free GPS triggers (Wake Lock stays on) · Lore &amp; audio work offline.
+        </div>
+        <div class="launchpad-grid">
+          <button class="launch-btn guided" onclick="launchWalkStage('guided')">
+            <span>📍 Start Guided GPS</span>
+            <small>Audio &amp; maps live</small>
+          </button>
+          <button class="launch-btn wander" onclick="launchWalkStage('wander')">
+            <span>🧭 Wander Mode</span>
+            <small>Explore freely</small>
+          </button>
+          <button class="launch-btn demo" onclick="launchWalkStage('demo')">
+            <span>🎧 Demo Mode</span>
+            <small>Preview any stop</small>
+          </button>
+          <button class="launch-btn reset" onclick="resetActiveTripPins()">
+            <span>↺ Reset Pins</span>
+            <small>Clear progress</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE MAP & FOCUSED SINGLE-STOP STAGE -->
+    <div id="walkLiveStage" class="walk-live-stage">
+      <div class="walk-map-wrap">
+        <div id="walkMap"></div>
+        <div id="mapAtPill" class="map-at-pill">At: Starting point</div>
+        <div class="map-float-btns">
+          <button class="map-float-btn" onclick="openStopsDrawer()">☰ Stops</button>
+          <button class="map-float-btn" onclick="centerMapOnUser()">◉ Center</button>
+        </div>
+      </div>
+
+      <div id="focusedStopContainer" class="walk-stop-body"></div>
+
+      <div id="walkBottomBar" class="walk-bottom-bar">
+        <button class="player-ctrl-btn" onclick="replayCurrentStop()" title="Replay">↺</button>
+        <button id="playPauseBtn" class="player-ctrl-btn primary-play" onclick="togglePlayCurrentStop()" title="Play / Pause">▶</button>
+        <button class="player-ctrl-btn" onclick="stopAllAudio()" title="Stop">⏹</button>
+        <button id="nextPinBtn" class="next-pin-btn" onclick="goToNextStop()">Next Pin →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stops Drawer Modal -->
+  <div id="stopsDrawerModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('stopsDrawerModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">☰ All Stops</h2>
+        <button class="close-btn" onclick="closeModal('stopsDrawerModal')">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button id="reverseToggleBtn" class="pill-btn" onclick="toggleReverseRoute()">⇅ Normal Order</button>
+        <button class="pill-btn" onclick="closeModal('stopsDrawerModal'); openJournalModal(activeTripId, 'trip')">📓 Trip Journal</button>
+      </div>
+      <div id="stopsDrawerList"></div>
+    </div>
+  </div>
+
+  <!-- Walk Tools Menu Modal -->
+  <div id="walkToolsModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('walkToolsModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">⚙️ Walk Tools</h2>
+        <button class="close-btn" onclick="closeModal('walkToolsModal')">✕</button>
+      </div>
+      <div class="import-tools-row">
+        <button class="import-util-btn" onclick="setWalkMode('guided'); closeModal('walkToolsModal');">🧭 Guided GPS</button>
+        <button class="import-util-btn" onclick="setWalkMode('wander'); closeModal('walkToolsModal');">🚶 Wander Mode</button>
+        <button class="import-util-btn" onclick="setWalkMode('demo'); closeModal('walkToolsModal');">🎧 Demo Mode</button>
+        <button class="import-util-btn" onclick="toggleReverseRoute(); closeModal('walkToolsModal');">⇅ Reverse Route</button>
+        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); shareActiveTripMagicLink();">🔗 Share Link</button>
+        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Export JSON</button>
+      </div>
+      <button class="import-util-btn warn" style="width:100%;margin-top:10px;" onclick="closeModal('walkToolsModal'); deleteActiveTrip();">🗑 Delete This Walk</button>
+    </div>
+  </div>
+
+  <!-- IDENTITY 1: Location Stamps Album Modal (3x5 Swipable Grid, Scalloped Gold Medallions) -->
+  <div id="stampAlbumModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('stampAlbumModal')">
+    <div class="modal-sheet stamp-book-sheet">
+      <div id="stampHeroBanner" class="stamp-hero-banner">
+        <div class="stamp-hero-content">
+          <div class="modal-header">
+            <h2 class="modal-title">
+              <span class="stamp-book-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="11" r="6"/>
+                  <ellipse cx="12" cy="11" rx="2.6" ry="6"/>
+                  <line x1="6" y1="11" x2="18" y2="11"/>
+                  <line x1="8" y1="20" x2="16" y2="20"/>
+                </svg>
+              </span>
+              Stamps
+            </h2>
+            <button class="close-btn" onclick="closeModal('stampAlbumModal')">✕</button>
+          </div>
+          <div id="stampAlbumHeader" class="album-page-header" style="margin:6px 0 6px;"></div>
+          <p style="margin:0;font-size:12px;color:#5c4314;font-weight:600;">Earned on foot. Never from the couch.</p>
+        </div>
+      </div>
+      <div id="stampGrid" class="stamp-grid-3x5"></div>
+      <div class="album-pager">
+        <button class="pill-btn" id="prevStampPageBtn" onclick="changeStampPage(-1)">← Prev Page</button>
+        <span id="stampPageIndicator" style="font-size:12px;font-weight:800;color:#5c4314;">Page 1</span>
+        <button class="pill-btn" id="nextStampPageBtn" onclick="changeStampPage(1)">Next Page →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IDENTITY 2: Trip Journal Modal (Handwritten Font + Bedroom-Mirror Polaroids) -->
+  <div id="journalModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('journalModal')">
+    <div class="modal-sheet journal-sheet">
+      <div id="journalHeroBanner" class="journal-hero-banner">
+        <div class="stamp-hero-content">
+          <div class="modal-header">
+            <h2 id="journalModalTitle" class="modal-title">📓 Trip Journal</h2>
+            <button class="close-btn" onclick="closeModal('journalModal')">✕</button>
+          </div>
+          <p id="journalStats" style="margin:4px 0 0;font-size:12.5px;font-weight:700;color:#5c4314;"></p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <button class="pill-btn active" id="journalFilterTripBtn" onclick="setJournalScope('trip')">This Walk</button>
+        <button class="pill-btn" id="journalFilterAllBtn" onclick="setJournalScope('all')">All Walks</button>
+        <button class="pill-btn" onclick="exportJournalTxt()">⬇ Save .txt Keepsake</button>
+      </div>
+      <div id="journalList"></div>
+    </div>
+  </div>
+
+  <!-- Build with AI Modal -->
+  <div id="aiModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('aiModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">✨ Build Walk with AI</h2>
+        <button class="close-btn" onclick="closeModal('aiModal')">✕</button>
+      </div>
+      <p style="margin:0 0 6px;font-size:12.5px;color:var(--muted);line-height:1.4;">
+        Fill in your spot or paste Google Maps pins below, then copy the prompt into <strong>Gemini or ChatGPT</strong> to generate a PocketLore JSON pack with all 5 lenses &amp; hydration tips.
+      </p>
+      <label class="ai-field-label" for="aiCityInput">City or Neighborhood</label>
+      <input id="aiCityInput" class="ai-input" type="text" placeholder="e.g., Chișinău, Kyoto Higashiyama, Coolum Beach" oninput="updateAiPromptPreview()" />
+
+      <label class="ai-field-label">Walk Style / Focus</label>
+      <div class="ai-vibe-grid" id="aiVibeGrid">
+        <button type="button" class="ai-vibe-btn active" onclick="selectAiVibe(this, 'Local hidden gems, quirky architecture, neighborhood stories & great food/drinks')">🏛️ Hidden Gems &amp; Food</button>
+        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Food crawl with menu highlights, local bars, coffee & street snacks')">🍜 Food &amp; Coffee Crawl</button>
+        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Historical landmarks, secret alleys, photo vantage points & fun facts')">📸 History &amp; Photo Spots</button>
+        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Coastal / scenic neighborhood stroll with relaxed drink stops')">🌊 Coastal &amp; Drink Stops</button>
+      </div>
+
+      <label class="ai-field-label" for="aiPinsInput">Optional: Paste Google Maps Pins or Must-See Places</label>
+      <textarea id="aiPinsInput" class="ai-input" rows="2" placeholder="e.g., Galata Tower, Camondo Stairs, Karaköy ferry..." oninput="updateAiPromptPreview()"></textarea>
+
+      <label class="ai-field-label" for="aiPromptBox">Generated Gemini / ChatGPT Prompt</label>
+      <textarea id="aiPromptBox" rows="5" readonly class="ai-input" style="font-size:11.5px;background:#faf7f0;"></textarea>
+
+      <button class="dock-btn gold" style="width:100%;margin-top:10px;" onclick="copyAiPrompt()">📋 Copy Prompt for Gemini / ChatGPT</button>
+    </div>
+  </div>
+
+  <!-- Import JSON / Magic Link & Maintenance Modal -->
+  <div id="importModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('importModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">+ Add Trip Pack</h2>
+        <button class="close-btn" onclick="closeModal('importModal')">✕</button>
+      </div>
+      <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">
+        Paste a PocketLore <strong>JSON pack</strong> or a <strong>Magic Share Link</strong> below, or load a <code>.json</code> file:
+      </p>
+      <textarea id="jsonImportInput" rows="6" placeholder="Paste PocketLore JSON pack or Magic Link here..." style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:12.5px;"></textarea>
+      <button class="dock-btn navy" style="width:100%;margin-top:10px;" onclick="importTripPack()">Import Walk</button>
+      <div class="import-tools-row">
+        <label class="import-util-btn">
+          📂 Load .json File
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importTripFile(event)" />
+        </label>
+        <button class="import-util-btn" onclick="pasteFromClipboard()">📋 Paste Clipboard</button>
+      </div>
+      <hr class="import-divider" />
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
+        <span>App Maintenance &amp; Cache</span>
+        <span class="version-pill" style="margin-left:0;">v48</span>
+      </div>
+      <div class="import-tools-row">
+        <button class="import-util-btn" onclick="clearAppCacheAndReload()">🧹 Clear Cache & Reload</button>
+        <button class="import-util-btn warn" onclick="resetAppData()">⚠️ Reset Saved Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Scalloped Gold-Foil Collectible Medallion SVG Generator ---
+    // Generates rich, textured collectible stamps with right-side-up curved top & bottom text
+    function buildScallopPath(cx, cy, rOuter, rInner, lobes = 18) {
+      let d = "";
+      for (let i = 0; i < lobes * 2; i++) {
+        const angle = (i * Math.PI) / lobes;
+        const r = i % 2 === 0 ? rOuter : rInner;
+        const x = (cx + r * Math.cos(angle)).toFixed(2);
+        const y = (cy + r * Math.sin(angle)).toFixed(2);
+        d += (i === 0 ? `M${x},${y}` : `L${x},${y}`);
+      }
+      return d + "Z";
+    }
+
+    const SCALLOP_OUTER = buildScallopPath(60, 60, 56, 51, 20);
+
+    function renderCollectibleStampSVG(item, uid) {
+      const topLabel = (item.city || "WALK").toUpperCase().slice(0, 18);
+      const botLabel = (item.unlocked ? (item.date || "EARNED ON FOOT") : (item.type === "mystery" ? "SECRET PIN" : "LOCKED")).toUpperCase().slice(0, 16);
+      const c = (item.city || "").toLowerCase();
+
+      // Palette & central emblem per destination
+      let bg1 = "#1b4965", bg2 = "#0f2c3f", accent = "#f4b932", emblem = "";
+      if (!item.unlocked) {
+        bg1 = "#ede5d2"; bg2 = "#dcd1b8"; accent = "#9e8e6e";
+        emblem = item.type === "mystery"
+          ? `<text x="60" y="70" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="900" fill="#8b7a5a">?</text>`
+          : `<path d="M51 58v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8b7a5a" stroke-width="3.2" stroke-linecap="round"/>
+             <rect x="47" y="57" width="26" height="19" rx="4" fill="#c7baa0" stroke="#8b7a5a" stroke-width="2"/>`;
+      } else if (item.type === "mystery") {
+        bg1 = "#6d28d9"; bg2 = "#3b0764"; accent = "#fde047";
+        emblem = `<polygon points="60,36 66,51 82,53 70,64 73,80 60,72 47,80 50,64 38,53 54,51" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+                  <circle cx="56" cy="58" r="2.2" fill="#3b0764"/><circle cx="64" cy="58" r="2.2" fill="#3b0764"/>
+                  <path d="M56 64 Q60 68 64 64" fill="none" stroke="#3b0764" stroke-width="2" stroke-linecap="round"/>`;
+      } else if (/(tokyo|shinjuku)/.test(c)) {
+        bg1 = "#4a154b"; bg2 = "#1a0b2e"; accent = "#ff6b6b";
+        // Kawaii Shinjuku neon lantern with headphones
+        emblem = `<path d="M40 58 A20 20 0 0 1 80 58" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+                  <rect x="35" y="54" width="6" height="14" rx="3" fill="#f43f5e"/>
+                  <rect x="79" y="54" width="6" height="14" rx="3" fill="#f43f5e"/>
+                  <rect x="44" y="42" width="32" height="36" rx="14" fill="url(#lantern-${uid})" stroke="#7c2d12" stroke-width="2"/>
+                  <rect x="52" y="38" width="16" height="5" rx="2" fill="#312e81"/>
+                  <rect x="52" y="77" width="16" height="4" rx="2" fill="#312e81"/>
+                  <circle cx="54" cy="59" r="2.8" fill="#1e1b4b"/>
+                  <path d="M64 59 Q67 56 70 59" fill="none" stroke="#1e1b4b" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M56 66 Q60 70 64 66" fill="none" stroke="#1e1b4b" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (/(kyoto|osaka|kanazawa|japan)/.test(c)) {
+        bg1 = "#9a3412"; bg2 = "#431407"; accent = "#fdba74";
+        // Golden hour torii gate
+        emblem = `<circle cx="60" cy="56" r="16" fill="#fb923c" opacity="0.45"/>
+                  <path d="M38 48 H82 M42 54 H78 M47 48 V78 M73 48 V78" stroke="#fef3c7" stroke-width="3.8" stroke-linecap="round"/>`;
+      } else if (/(istanbul|turkey|türkiye)/.test(c)) {
+        bg1 = "#1e3a8a"; bg2 = "#0f172a"; accent = "#fbbf24";
+        // Galata dome & silhouette
+        emblem = `<path d="M44 76 V60 A16 16 0 0 1 76 60 V76 Z" fill="#f59e0b" stroke="#fffbeb" stroke-width="1.8"/>
+                  <rect x="37" y="46" width="4" height="30" fill="#fde68a"/>
+                  <rect x="79" y="46" width="4" height="30" fill="#fde68a"/>`;
+      } else {
+        // Coastal / San Sebastián / Caloundra / Coolum
+        bg1 = "#0f766e"; bg2 = "#134e4a"; accent = "#fde047";
+        emblem = `<circle cx="60" cy="49" r="10" fill="#fde047"/>
+                  <path d="M36 66 Q48 58 60 66 T84 66" fill="none" stroke="#ccfbf1" stroke-width="3.5" stroke-linecap="round"/>
+                  <path d="M38 74 Q49 67 60 74 T82 74" fill="none" stroke="#5eead4" stroke-width="2.8" stroke-linecap="round"/>`;
+      }
+
+      const rimFill = item.unlocked ? `url(#goldRim-${uid})` : "#cfc3ab";
+      const rimStroke = item.unlocked ? "#925c00" : "#a89b82";
+      const textCol = item.unlocked ? "#fff8dc" : "#6b5b3e";
+
+      return `
+        <svg width="96" height="96" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="goldRim-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff4b8"/>
+              <stop offset="50%" stop-color="#e8ad2a"/>
+              <stop offset="100%" stop-color="#9e6400"/>
+            </linearGradient>
+            <radialGradient id="innerBg-${uid}" cx="40%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </radialGradient>
+            <linearGradient id="lantern-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fb923c"/>
+              <stop offset="100%" stop-color="#ef4444"/>
+            </linearGradient>
+            <!-- Top arc: clockwise left-to-right -->
+            <path id="topArc-${uid}" d="M 22,60 A 38,38 0 0,1 98,60" />
+            <!-- Bottom arc: counter-clockwise left-to-right so text is NEVER upside down -->
+            <path id="botArc-${uid}" d="M 20,63 A 40,40 0 0,0 100,63" />
+          </defs>
+          <path d="${SCALLOP_OUTER}" fill="${rimFill}" stroke="${rimStroke}" stroke-width="1.6"/>
+          <circle cx="60" cy="60" r="46" fill="url(#innerBg-${uid})" stroke="${item.unlocked ? '#fef08a' : '#b5a78c'}" stroke-width="2"/>
+          <circle cx="60" cy="60" r="32" fill="none" stroke="${accent}" stroke-width="1.2" stroke-dasharray="3 2" opacity="0.75"/>
+          ${emblem}
+          <text font-size="8.2" font-weight="900" fill="${textCol}" letter-spacing="0.9">
+            <textPath href="#topArc-${uid}" startOffset="50%" text-anchor="middle">${topLabel}</textPath>
+          </text>
+          <text font-size="7.6" font-weight="800" fill="${textCol}" letter-spacing="0.6">
+            <textPath href="#botArc-${uid}" startOffset="50%" text-anchor="middle">${botLabel}</textPath>
+          </text>
+        </svg>
+      `;
+    }
+
+    // --- Banner Resolver ---
+    const FALLBACK_BANNERS = {
+      coastal: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=75",
+      tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=75",
+      kyoto: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=75",
+      sansebastian: "https://images.unsplash.com/photo-1559564484-e48b3e040ff4?auto=format&fit=crop&w=900&q=75",
+      istanbul: "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=900&q=75",
+      default: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=75"
+    };
+
+    const resolvedBannerCache = {};
+
+    function resolveBannerCandidates(trip) {
+      const c = (trip.city || "").toLowerCase();
+      const candidates = [];
+      if (trip.banner) candidates.push(trip.banner);
+      if (/(tokyo|shinjuku)/.test(c)) {
+        candidates.push("banners/shinjuku.jpg", "banners/shinjuku.png", "banners/tokyo.jpg", "banners/tokyo.png", FALLBACK_BANNERS.tokyo);
+      } else if (/(kyoto|osaka|kanazawa|japan)/.test(c)) {
+        candidates.push("banners/kyoto.jpg", "banners/kyoto.png", "banners/tokyo.jpg", FALLBACK_BANNERS.kyoto);
+      } else if (/(san sebasti|donostia|spain)/.test(c)) {
+        candidates.push("banners/sansebastian.jpg", "banners/san-sebastian.jpg", "banners/sansebastian.png", FALLBACK_BANNERS.sansebastian);
+      } else if (/(istanbul|turkey|türkiye)/.test(c)) {
+        candidates.push("banners/istanbul.jpg", "banners/istanbul.png", "banners/historic.jpg", FALLBACK_BANNERS.istanbul);
+      } else if (/(coolum|caloundra|moffat|noosa|sunshine|beach|coastal|sozopol|paphos)/.test(c)) {
+        candidates.push("banners/caloundra.jpg", "banners/caloundra.png", "banners/coastal.jpg", "banners/coastal.png", "banners/beach.jpg", FALLBACK_BANNERS.coastal);
+      } else {
+        candidates.push("banners/default.jpg", "banners/default.png", "banners/coastal.jpg", FALLBACK_BANNERS.default);
+      }
+      return [...new Set(candidates)];
+    }
+
+    function applyBannerToElement(el, trip) {
+      const key = trip.id;
+      if (resolvedBannerCache[key]) {
+        el.style.backgroundImage = `url('${resolvedBannerCache[key]}')`;
+        return;
+      }
+      const list = resolveBannerCandidates(trip);
+      let idx = 0;
+      function tryNext() {
+        if (idx >= list.length) return;
+        const url = list[idx++];
+        const probe = new Image();
+        probe.onload = () => {
+          resolvedBannerCache[key] = url;
+          el.style.backgroundImage = `url('${url}')`;
+        };
+        probe.onerror = tryNext;
+        probe.src = url;
+      }
+      tryNext();
+    }
+
+    (function loadHeaderArt() {
+      const targets = [
+        document.getElementById("heroBgArt"),
+        document.getElementById("stampHeroBanner"),
+        document.getElementById("journalHeroBanner")
+      ].filter(Boolean);
+      const candidates = [
+        "banners/header-map.png", "banners/header-map.jpg",
+        "banners/header.png", "banners/header.jpg",
+        "banners/header-banner.png", "banners/header-banner.jpg",
+        "banners/banner.png", "banners/banner.jpg",
+        "banners/hero.png", "banners/hero.jpg",
+        "header-map.png", "header-map.jpg",
+        "header.png", "header.jpg",
+        "banner.png", "banner.jpg",
+        "hero.png", "hero.jpg"
+      ];
+      let idx = 0;
+      function next() {
+        if (idx >= candidates.length) return;
+        const url = candidates[idx++];
+        const img = new Image();
+        img.onload = () => {
+          targets.forEach(el => { el.style.backgroundImage = `url('${url}')`; });
+        };
+        img.onerror = next;
+        img.src = url;
+      }
+      next();
+    })();
+
+    const DEFAULT_TRIPS = [
+      {
+        id: "moffat-happy-valley",
+        city: "Caloundra",
+        title: "Moffat to Happy Valley: 30m Wine Stop",
+        banner: "banners/coastal.jpg",
+        isDemo: false,
+        mysteryPinIndex: 3,
+        stops: [
+          {
+            id: "m1", name: "Moffat Beach Seawall", tag: "Point Break", rating: "4.8",
+            lat: -26.7905, lng: 153.1422, visited: true, visitedDate: "28 Dec 2026",
+            script: "Watch longboarders peel off the point break below Moffat Headland while the morning coffee crowd lines Seaview Terrace.",
+            menuHighlights: "Flat White · Cold Brew · Sourdough Toastie",
+            tips: "Arrive before 8 AM on weekends for glassy swell lines and easy shade under the Norfolk pines.",
+            photo: "Frame the curving headland and surfers from the grass slope beside the seawall stairs.",
+            history: "Named after early Queensland surveyor James Moffat, this protected nook became a Sunshine Coast longboard icon in the 1960s.",
+            funFact: "On a clean southeast swell, rides off Moffat Point can run for well over 200 metres into the bay.",
+            food: "Grab a coffee from Pocket Espresso Bar or a cold pint later at Moffat Beach Brewing Co. right across the road.",
+            hydrationNote: "Grab a cold sparkling water or crisp Riesling by the headland."
+          },
+          {
+            id: "m2", name: "Eleanor Shipley Park", tag: "Headland", rating: "4.7",
+            lat: -26.7921, lng: 153.1445, visited: false,
+            script: "Elevated turf vantage above Moffat Beach for reading swell lines, spotting migrating whales, and catching coastal breezes.",
+            menuHighlights: "Espresso · Sparkling Water",
+            tips: "Walk to the seaward fenceline rather than the carpark edge for uninterrupted views north toward Point Cartwright.",
+            photo: "Use the windswept pandanus palms as natural framing for the turquoise cove below.",
+            history: "The park honours local community stalwart Eleanor Shipley and preserves one of Caloundra's best open headland lookouts.",
+            funFact: "Between June and October, humpback whales frequently breach just past the outer surf line here.",
+            food: "Pack a takeaway pastry from Moffat Beach and claim one of the timber benches facing the ocean.",
+            hydrationNote: ""
+          },
+          {
+            id: "m3", name: "Shelly Beach Rockpools", tag: "Tidal Coast", rating: "4.6",
+            lat: -26.7975, lng: 153.1478, visited: false,
+            script: "Descend past weathered banksias to Shelly Beach's quiet rock shelves, lined with cowrie shells and clear tidal pools.",
+            tips: "Check the tide chart—low tide exposes a whole network of shallow rockpools full of tiny anemones and crabs.",
+            photo: "Get low near the water's edge to catch sky reflections across the still rockpools.",
+            history: "Unpatrolled and wilder than neighbouring Kings Beach, Shelly Beach has kept its laid-back coastal character for generations.",
+            funFact: "Look closely at the dark volcanic rocks—they're remnants of ancient basalt flows tied to the Glass House Mountains.",
+            food: "No shops directly on the sand here, making it the quietest stretch before the cafés of Kings Beach.",
+            hydrationNote: ""
+          },
+          {
+            id: "m4", name: "Kings Beach Amphitheatre", tag: "Ocean Pool", rating: "4.7",
+            lat: -26.8031, lng: 153.1441, visited: false,
+            script: "Pass the heritage saltwater ocean pool carved right into the headland rocks, with fountains and amphitheatre steps curving above the surf.",
+            menuHighlights: "Fish & Chips · Iced Latte · Cold Beer",
+            tips: "The ocean pool is free, netted, and refreshed by the tide—great for a quick cool-down mid-walk.",
+            photo: "Shoot from the upper grassy amphitheatre looking down over the geometric lines of the saltwater pool.",
+            history: "Built in 1937 as a Depression-era public works project, the Kings Beach Bathing Pavilion is one of Queensland's coastal classics.",
+            funFact: "The water fountain plaza beside the boardwalk runs on a timed jet sequence that delights kids all summer.",
+            food: "Stop at Mets on Kings or one of the foreshore kiosks for fresh local prawns or a cold drink.",
+            hydrationNote: ""
+          },
+          {
+            id: "m5", name: "Bulcock Boardwalk", tag: "Passage View", rating: "4.6",
+            lat: -26.8062, lng: 153.1365, visited: false,
+            script: "Stroll the timber boardwalk perched above the emerald waters of Pumicestone Passage looking across to the tip of Bribie Island.",
+            tips: "Keep an eye on the crystal-clear shallows below the railing—eagle rays and flathead often glide right past.",
+            photo: "Golden hour turns the calm passage water into liquid copper with the Glass House Mountains silhouetted behind.",
+            history: "Named after Robert Bulcock, an 1870s Brisbane politician who built one of Caloundra's earliest holiday homes on the headland.",
+            funFact: "Tidal currents through the bar can shift the sandbanks noticeably after every big east-coast storm.",
+            food: "Several waterfront wine bars and gelato spots line The Esplanade just steps off the boardwalk.",
+            hydrationNote: ""
+          },
+          {
+            id: "m6", name: "Happy Valley Finish", tag: "Coastal Pines", rating: "4.8",
+            lat: -26.8055, lng: 153.1402, visited: false,
+            script: "Finish under the towering coastal pines at Happy Valley where the surf meets the calm mouth of the passage.",
+            menuHighlights: "Dry Riesling · Espresso · Gelato",
+            tips: "Find a shaded bench on the grassy knoll to watch boats cross the bar before looping back or grabbing lunch.",
+            photo: "Capture the sweeping curve of Bulcock Beach framed by the dark silhouettes of the pine trees.",
+            history: "Originally a beloved seaside camping reserve from the 1920s, Happy Valley remains Caloundra's favourite picnic lawn.",
+            funFact: "From this single lawn you can watch big ocean swell on your left and flat glassy water on your right.",
+            food: "Celebrate the finish with a chilled glass of white wine or a cold beer along Bulcock Esplanade.",
+            hydrationNote: "Time for a chilled glass or water break overlooking the passage."
+          }
+        ]
+      },
+      {
+        id: "shinjuku-demo",
+        city: "Tokyo",
+        title: "Shinjuku Neon & Alleyways Demo",
+        banner: "banners/tokyo.jpg",
+        isDemo: true,
+        mysteryPinIndex: 1,
+        completedDate: "27 Dec 2026",
+        stops: [
+          {
+            id: "s1", name: "Shinjuku Station East Exit", tag: "Neon Plaza", rating: "4.6",
+            lat: 35.6916, lng: 139.7011, visited: true, visitedDate: "27 Dec 2026", audio: "shinjuku-1.mp3",
+            script: "Step out into the electric hum of Shinjuku's busiest pedestrian crossing, where giant 3D billboards tower above the world's busiest train station.",
+            menuHighlights: "Iced Boss Coffee · Melonsoda · Konbini Onigiri",
+            tips: "Stand opposite Cross Shinjuku Vision right before the top of the hour to catch the giant 3D calico cat waking up.",
+            photo: "Shoot from the pedestrian island looking up at a 45-degree angle just after dusk when the sky turns deep indigo.",
+            history: "Shinjuku Station opened in 1885 as a quiet suburban stop; today it moves over 3.5 million passengers every single day.",
+            funFact: "The station has more than 200 exits—getting lost inside is such a rite of passage that locals call it 'Shinjuku Dungeon'.",
+            food: "Duck into Berg right inside the East Exit concourse for a standing-room espresso, craft beer, or hot dog.",
+            hydrationNote: "Grab a cold Pocari Sweat or green tea from the vending machine right outside the exit."
+          },
+          {
+            id: "s2", name: "Omoide Yokocho", tag: "Yakitori Alley", rating: "4.5",
+            lat: 35.6930, lng: 139.6995, visited: true, visitedDate: "27 Dec 2026", audio: "shinjuku-2.mp3",
+            script: "Slip into narrow postwar yakitori lanes packed with white binchotan charcoal smoke, sizzling skewers, and shoulder-to-shoulder counter seats.",
+            menuHighlights: "Negima Yakitori · Tsukune · Cold Draft Asahi",
+            tips: "Walk the middle lane first to smell the grills, then pick a quiet 6-seat counter near the north end where locals eat.",
+            photo: "Frame the glowing red paper lanterns receding down the narrow corridor with rising grill smoke catching the light.",
+            history: "Born as a black-market drinking strip in 1946 right beside the rail tracks, its name translates literally to 'Memory Lane'.",
+            funFact: "Locals still jokingly call it 'Shonben Yokocho' (Piss Alley) from the postwar years before plumbing was installed.",
+            food: "Order tare-glazed chicken skewers, grilled shishito peppers, and a crisp lemon sour right off the charcoal.",
+            hydrationNote: ""
+          },
+          {
+            id: "s3", name: "Kabukicho Ichibangai Arch", tag: "Neon Gate", rating: "4.4",
+            lat: 35.6942, lng: 139.7008, visited: true, visitedDate: "27 Dec 2026", audio: "shinjuku-3.mp3",
+            script: "Walk beneath the iconic glowing red neon arch into Tokyo's sleepless entertainment district, watched over by Godzilla's head on the Gracery terrace.",
+            menuHighlights: "Ramen · Gyoza · Late-night Highballs",
+            tips: "Ignore street touts completely and keep walking straight toward the Toho Cinema tower for the best Godzilla view.",
+            photo: "Stand two crosswalks back on Yasukuni-dori to frame the entire red arch with Godzilla peeking above the street.",
+            history: "Rebuilt after WWII with plans for a Kabuki theatre that was never constructed, leaving the district with its theatrical name.",
+            funFact: "At the top of every hour from noon to 8 PM, the life-size Godzilla head on Hotel Gracery roars and breathes mist.",
+            food: "Try Nagi Ramen nearby for intensely savory niboshi (dried sardine) broth and chewy hand-pulled noodles.",
+            hydrationNote: "Pop into the 7-Eleven on Yasukuni-dori for cold water before exploring the backstreets."
+          },
+          {
+            id: "s4", name: "Shinjuku Golden Gai", tag: "Shanty Bars", rating: "4.7",
+            lat: 35.6939, lng: 139.7044, visited: true, visitedDate: "27 Dec 2026", audio: "shinjuku-4.mp3",
+            script: "Six tiny wooden alleys housing over 200 postage-stamp bars—each themed around jazz, horror films, punk rock, or vintage photography.",
+            menuHighlights: "Suntory Kaku Highball · Umeshu · Otsumami Snacks",
+            tips: "Look for signs saying 'Welcome' or 'No Cover Charge' on the door; many tiny bars seat only 5–7 people at a time.",
+            photo: "Respect the no-photography signs inside the alleys—shoot from the perimeter intersection looking down the lit lanes.",
+            history: "Preserved against 1980s real-estate speculators by bar owners who took turns patrolling the narrow lanes at night.",
+            funFact: "Because the buildings are so narrow, staircases to second-floor bars are almost as steep as ship ladders.",
+            food: "Start with a highball at Albatross or Champion, then grab a late-night bowl of ramen at Ramen Nagi's original 2nd-floor nook.",
+            hydrationNote: "Highball or sparkling water break in one of Golden Gai's tiny upstairs bars."
+          },
+          {
+            id: "s5", name: "Hanazono Shrine", tag: "Hidden Oasis", rating: "4.6",
+            lat: 35.6936, lng: 139.7053, visited: true, visitedDate: "27 Dec 2026", audio: "shinjuku-5.mp3",
+            script: "Step through vermilion torii gates into a hushed Shinto sanctuary tucked just meters behind Shinjuku's loudest neon streets.",
+            menuHighlights: "Amazake (winter) · Shrine Goshuin Stamp",
+            tips: "Walk around the side path to find the tunnel of smaller red Inari torii gates—far quieter than Kyoto's Fushimi Inari.",
+            photo: "Shoot straight down the glowing lantern-lined steps looking back toward the Shinjuku skyscrapers.",
+            history: "Dating back to the Edo period, Hanazono Shrine has been the spiritual protector of Shinjuku's merchants and theater troupes for centuries.",
+            funFact: "On Sundays, the courtyard transforms into a quirky antique flea market selling vintage kimono, porcelain, and old cameras.",
+            food: "If you visit during November's Tori-no-Ichi festival, the grounds fill with sizzling okonomiyaki and taiyaki stalls.",
+            hydrationNote: ""
+          }
+        ]
+      },
+      {
+        id: "san-sebastian-pintxos",
+        city: "San Sebastián",
+        title: "Parte Vieja Pintxos & Bay Walk",
+        banner: "banners/sansebastian.jpg",
+        isDemo: false,
+        mysteryPinIndex: 2,
+        stops: [
+          {
+            id: "ss1", name: "La Concha Promenade", tag: "Bayfront", rating: "4.9",
+            lat: 43.3183, lng: -1.9884, visited: false,
+            script: "Begin along the white iron railings curving around La Concha Bay, one of Europe's finest urban crescents.",
+            menuHighlights: "Cortado · Chilled Txakoli · Sparkling Water",
+            tips: "Walk the lower tide line if the sea is calm, then climb back to the promenade for the classic railing shot.",
+            photo: "Capture the white balustrades curving toward Santa Clara Island in the centre of the bay.",
+            history: "Royal summer visits by Queen María Cristina in the late 1800s turned San Sebastián into a Belle Époque resort.",
+            funFact: "The ornate seaside lamps along the promenade were designed by a local architect inspired by Art Nouveau lanterns.",
+            food: "Warm up with a cortado at a beachside kiosk before diving into the Old Town grid.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss2", name: "Plaza de la Constitución", tag: "Old Square", rating: "4.7",
+            lat: 43.3235, lng: -1.9851, visited: false,
+            script: "Look up at the numbered balconies framing this sun-drenched square—once a makeshift bullring and civic stage.",
+            menuHighlights: "Gilda Skewer · Vermouth on Tap",
+            tips: "Check the painted numbers above the arches; they mark old private viewing boxes.",
+            photo: "Shoot from the arcaded corner so the symmetry of the pastel facades frames the plaza.",
+            history: "Rebuilt after the 1813 siege, the square anchors the social rhythm of Parte Vieja.",
+            funFact: "Every January during Tamborrada, the square hosts a 24-hour drum festival.",
+            food: "Grab a classic anchovy, olive, and guindilla Gilda pintxo at a nearby counter.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss3", name: "Calle 31 de Agosto", tag: "Pintxo Lane", rating: "4.8",
+            lat: 43.3243, lng: -1.9859, visited: false,
+            script: "The lone street spared by the 1813 fire, now packed with legendary pintxo counters and Basque cider pours.",
+            menuHighlights: "Txuleta Pintxo · Cod Pil-Pil · Sidra",
+            tips: "Order one or two signature bites per bar rather than filling up at the first stop.",
+            photo: "Snap the glowing bar displays of stacked croquetas and skewers—ask permission first in tight rooms.",
+            history: "Named for the date of the 1813 fire, its survival gave it a place of honour in Basque memory.",
+            funFact: "Traditional cider is poured from high above the glass to aerate it before you drink immediately.",
+            food: "Pair a dry glass of txakoli with seared foie or grilled octopus.",
+            hydrationNote: "Stop for a cold txakoli or sparkling water at the bar."
+          },
+          {
+            id: "ss4", name: "Basilica of Santa María", tag: "Baroque Facade", rating: "4.7",
+            lat: 43.3248, lng: -1.9866, visited: false,
+            script: "Admire the ornate Churrigueresque stone portal tucked beneath the green slopes of Monte Urgull.",
+            menuHighlights: "Espresso · Almond Tart",
+            tips: "Step just inside the doors for a quiet cool-down away from the bustling lanes.",
+            photo: "Frame the carved facade from the steps looking back down the narrow street.",
+            history: "Completed in the mid-18th century, it honours Saint Sebastian, the city's patron.",
+            funFact: "The Baroque stonework looks almost lace-like in late-afternoon side light.",
+            food: "Pick up a pastry from a bakery on the way toward the seawall.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss5", name: "Paseo Nuevo Seawall", tag: "Atlantic Edge", rating: "4.8",
+            lat: 43.3269, lng: -1.9892, visited: false,
+            script: "Circle the base of Monte Urgull where Atlantic swells slam against the concrete seawall and spray the path.",
+            menuHighlights: "Sea Breeze · Cold Water",
+            tips: "Watch for rogue waves on big swells—stay behind the wet-zone markings.",
+            photo: "Time your shot right after a wave hits the wall to catch the plume against the lighthouse.",
+            history: "Constructed to protect the harbour entrance and link the bay with the Kursaal side of town.",
+            funFact: "Jorge Oteiza's minimalist sculpture 'Empty Construction' sits right along this coastal stretch.",
+            food: "Head back into Gros or Parte Vieja for a final glass of wine or dinner.",
+            hydrationNote: ""
+          }
+        ]
+      },
+      {
+        id: "kyoto-higashiyama",
+        city: "Kyoto",
+        title: "Kyoto B-Spot & Hidden Lanes Walk",
+        banner: "banners/kyoto.jpg",
+        isDemo: false,
+        mysteryPinIndex: 1,
+        stops: [
+          {
+            id: "k1", name: "Yasaka Pagoda (Hōkan-ji)", tag: "Iconic Spire", rating: "4.8",
+            lat: 34.9986, lng: 135.7793, visited: false,
+            script: "Catch the five-story wooden pagoda rising above the stone-paved slope of Yasaka-dori.",
+            menuHighlights: "Matcha Latte · Yatsuhashi",
+            tips: "Arrive early or near dusk for softer crowds along the cobbled approach.",
+            photo: "Shoot from the lower lane with traditional machiya eaves framing both sides.",
+            history: "Tradition links the pagoda to Prince Shōtoku in the 6th century, though it has been rebuilt several times.",
+            funFact: "It is one of the few surviving landmarks of Higashiyama's historic skyline.",
+            food: "Sample fresh steamed or baked yatsuhashi cinnamon sweets nearby.",
+            hydrationNote: ""
+          },
+          {
+            id: "k2", name: "Ishibei-koji Alley", tag: "Cedar Lane", rating: "4.8",
+            lat: 35.0012, lng: 135.7789, visited: false,
+            script: "Slip into a quiet flagged lane flanked by cedar walls, stone lanterns, and whisper-quiet ryokan gates.",
+            menuHighlights: "Roasted Hojicha · Sencha",
+            tips: "Keep voices low—this is a residential and inn lane with strict etiquette.",
+            photo: "Low-angle vertical shot along the flagstones with warm lantern glow.",
+            history: "Developed in the Taishō era as an intimate enclave for visitors seeking old-Kyoto calm.",
+            funFact: "Cars are barred, making the acoustics feel decades removed from the main road.",
+            food: "Pair a quiet tea house stop with wagashi sweets in Gion.",
+            hydrationNote: ""
+          },
+          {
+            id: "k3", name: "Chion-in Sanmon Gate", tag: "Temple Gate", rating: "4.7",
+            lat: 35.0056, lng: 135.7824, visited: false,
+            script: "Stand beneath Japan's largest surviving wooden temple gate at the foot of Higashiyama.",
+            menuHighlights: "Cold Hojicha · Bottled Green Tea",
+            tips: "Climb the stone steps slowly and take in the scale of the timber brackets.",
+            photo: "Use a wide lens from the base to capture the full roof sweep and sky.",
+            history: "Head temple of Jōdo Buddhism, founded in honour of 法然 (Hōnen).",
+            funFact: "The great bell inside requires a team of monks to swing during New Year chimes.",
+            food: "Grab a cold roasted hojicha from the street vending machine.",
+            hydrationNote: "Grab a cold roasted hojicha from the street vending machine."
+          },
+          {
+            id: "k4", name: "Shirakawa Canal Willow Walk", tag: "Canal Path", rating: "4.8",
+            lat: 35.0049, lng: 135.7751, visited: false,
+            script: "Follow weeping willows and stone bridges along the clear Shirakawa stream.",
+            menuHighlights: "Matcha Soft Serve · Iced Uji Tea",
+            tips: "Cross the tiny footbridges for reflections of the wooden teahouses.",
+            photo: "Position yourself on a bridge rail looking along the willow canopy.",
+            history: "Canal engineering here supported textiles and neighbourhood life for centuries.",
+            funFact: "Spring cherry blossoms and autumn maples turn this stretch into a living scroll.",
+            food: "Look for a riverside café for matcha parfaits or light lunch sets.",
+            hydrationNote: ""
+          },
+          {
+            id: "k5", name: "Pontocho Lantern Alley", tag: "Lantern Lane", rating: "4.7",
+            lat: 35.0059, lng: 135.7711, visited: false,
+            script: "Finish in the narrow riverside lane of Pontocho as evening lanterns flicker on.",
+            menuHighlights: "Yakitori · Tofu Hotpot · Junmai Sake",
+            tips: "Wander the full length before choosing a doorway—menus vary from casual to kaiseki.",
+            photo: "Capture the tight perspective of glowing lanterns at blue hour.",
+            history: "A historic entertainment alley running parallel to the Kamo River.",
+            funFact: "In summer, raised wooden decks called kawayuka open over the water.",
+            food: "Finish with grilled skewers or a warm bowl of udon.",
+            hydrationNote: ""
+          }
+        ]
+      },
+      {
+        id: "istanbul-galata-karakoy",
+        city: "Istanbul",
+        title: "Galata Backstreets & Karaköy Ferry",
+        banner: "banners/istanbul.jpg",
+        isDemo: false,
+        mysteryPinIndex: 3,
+        stops: [
+          {
+            id: "i1", name: "Galata Tower Square", tag: "Stone Tower", rating: "4.7",
+            lat: 41.0256, lng: 28.9741, visited: false,
+            script: "Circle the medieval Genoese stone tower watching over the Golden Horn and Bosphorus.",
+            menuHighlights: "Turkish Coffee · Simit · Pomegranate Juice",
+            tips: "Explore the surrounding lanes even if you skip the tower queue.",
+            photo: "Angle up from a side street so historic facades frame the conical cap.",
+            history: "Raised by Genoese traders in the 14th century as part of their Galata fortifications.",
+            funFact: "Ottoman accounts famously link early flight experiments to this neighbourhood.",
+            food: "Grab a fresh sesame simit and a small glass of çay to start.",
+            hydrationNote: ""
+          },
+          {
+            id: "i2", name: "Camondo Stairs", tag: "Art Nouveau", rating: "4.8",
+            lat: 41.0239, lng: 28.9737, visited: false,
+            script: "Descend the sweeping Art Nouveau double-helix staircase linking Bankalar Caddesi.",
+            menuHighlights: "Cardamom Coffee · Lemon Soda",
+            tips: "Pause on the curved landings to appreciate the geometric ironwork.",
+            photo: "Shoot from the bottom looking up the graceful S-curves of the steps.",
+            history: "Commissioned in the 19th century by the Camondo banking family.",
+            funFact: "The curves were shaped to make the descent smoother and safer in rain.",
+            food: "Check nearby bakeries for börek or pistachio cookies.",
+            hydrationNote: ""
+          },
+          {
+            id: "i3", name: "Karaköy Umbrella Street", tag: "Design Lane", rating: "4.6",
+            lat: 41.0232, lng: 28.9768, visited: false,
+            script: "Duck beneath colorful canopies into Karaköy's converted warehouse cafés and studios.",
+            menuHighlights: "Turkish Tea · Cold Ayran · Baklava",
+            tips: "Great shade spot in midday heat—duck into a courtyard roastery.",
+            photo: "Look straight up through the suspended canopies for graphic colour.",
+            history: "Karaköy shifted from maritime shipping warehouses to creative hubs over recent decades.",
+            funFact: "Third-wave coffee bars now sit beside century-old hardware shops.",
+            food: "Take a Turkish tea or cold soda break in the shaded lane.",
+            hydrationNote: "Take a Turkish tea or cold soda break in the shaded lane."
+          },
+          {
+            id: "i4", name: "Kılıç Ali Paşa Mosque Courtyard", tag: "Ottoman Mosque", rating: "4.8",
+            lat: 41.0265, lng: 28.9808, visited: false,
+            script: "Step inside Mimar Sinan's 16th-century harbor mosque complex and calm fountain court.",
+            menuHighlights: "Water Fountain · Mint Tea",
+            tips: "Dress modestly and remove shoes before entering the prayer hall.",
+            photo: "Frame the dome and courtyard arcade from the shaded colonnade.",
+            history: "Designed by chief architect Mimar Sinan for Grand Admiral Kılıç Ali Pasha.",
+            funFact: "Its waterfront placement once echoed the maritime authority of the Ottoman navy.",
+            food: "Enjoy a quiet tea in the adjacent külliye courtyard cafes.",
+            hydrationNote: ""
+          },
+          {
+            id: "i5", name: "Karaköy Ferry Pier", tag: "Bosphorus Crossing", rating: "4.9",
+            lat: 41.0218, lng: 28.9752, visited: false,
+            script: "Watch Bosphorus ferries cross between Europe and Asia at the water's edge.",
+            menuHighlights: "Tea on Board · Simit & Cheese",
+            tips: "Have your transit card ready before boarding the pier turnstiles.",
+            photo: "Wide shot of the ferry bow with domes and minarets across the strait.",
+            history: "Commuter ferries have stitched Istanbul's two continents together since the 19th century.",
+            funFact: "Seagulls routinely chase ferry passengers tossing bits of simit mid-crossing.",
+            food: "Grab a hot tea from the ferry cabin kiosk for the crossing.",
+            hydrationNote: ""
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "pocketlore_trips_v33";
+    const JOURNAL_KEY = "pocketlore_journal_v30";
+    const DIST_KEY = "pocketlore_walk_meters_v30";
+
+    function loadAndMergeTrips() {
+      const merged = new Map();
+      DEFAULT_TRIPS.forEach(t => merged.set(t.id, JSON.parse(JSON.stringify(t))));
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.toLowerCase().includes("pocketlore")) continue;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || "null");
+          const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.trips) ? parsed.trips : null);
+          if (!arr) continue;
+          arr.forEach(savedTrip => {
+            if (!savedTrip || !savedTrip.id || !Array.isArray(savedTrip.stops)) return;
+            if (merged.has(savedTrip.id)) {
+              const base = merged.get(savedTrip.id);
+              if (typeof savedTrip.mysteryPinIndex === "number") base.mysteryPinIndex = savedTrip.mysteryPinIndex;
+              if (savedTrip.completedDate) base.completedDate = savedTrip.completedDate;
+              base.stops = base.stops.map((bs, idx) => {
+                const match = savedTrip.stops.find(ss => ss.id === bs.id) || savedTrip.stops[idx];
+                return match ? {
+                  ...bs,
+                  visited: Boolean(match.visited),
+                  visitedDate: match.visitedDate || bs.visitedDate,
+                  audio: bs.audio || match.audio,
+                  tag: bs.tag || match.tag || "",
+                  rating: bs.rating || match.rating || "",
+                  menuHighlights: bs.menuHighlights || match.menuHighlights || "",
+                  tips: bs.tips || match.tips || "",
+                  photo: bs.photo || match.photo || "",
+                  history: bs.history || match.history || "",
+                  funFact: bs.funFact || match.funFact || "",
+                  food: bs.food || match.food || ""
+                } : bs;
+              });
+            } else {
+              if (typeof savedTrip.mysteryPinIndex !== "number") {
+                savedTrip.mysteryPinIndex = Math.floor(Math.random() * Math.max(1, savedTrip.stops.length));
+              }
+              merged.set(savedTrip.id, savedTrip);
+            }
+          });
+        } catch (e) {}
+      }
+      return Array.from(merged.values());
+    }
+
+    let trips = loadAndMergeTrips();
+    let journalMeta = JSON.parse(localStorage.getItem(JOURNAL_KEY) || "{}");
+    let selectedCity = "ALL";
+    let activeTripId = null;
+    let isReversed = false;
+    let walkMode = "guided"; // "guided" | "wander" | "demo"
+    let userMarker = null;
+    let journalScope = "trip";
+    let journalTripId = null;
+    let stampAlbumPage = 0;
+    let mapInstance = null;
+    let routePolyline = null;
+    let isAudioPlaying = false;
+    let activeAudioEl = null;
+    let pendingHydrationMsg = null;
+    let toastTimer = null;
+    let currentLightboxData = { src: "", caption: "" };
+
+    const HYDRATION_INTERVAL_METERS = 7500;
+    let cumulativeMeters = parseFloat(localStorage.getItem(DIST_KEY) || "0");
+    let lastHydrationBucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
+    let lastCoords = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+        localStorage.setItem(JOURNAL_KEY, JSON.stringify(journalMeta));
+      } catch (e) {
+        if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
+          showAppToast("⚠️", "Storage Full", "Browser storage is full — remove a few older Polaroids or export your .txt journal.", 8000);
+        } else {
+          showAppToast("⚠️", "Save Issue", "Could not save changes to browser storage.", 6000);
+        }
+      }
+    }
+    saveState();
+
+    function showAppToast(icon, title, msg, durationMs = 6500) {
+      document.getElementById("appToastIcon").textContent = icon;
+      document.getElementById("appToastTitle").textContent = title;
+      document.getElementById("appToastMsg").textContent = msg;
+      const toast = document.getElementById("appToast");
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), durationMs);
+    }
+
+    function dismissAppToast() {
+      document.getElementById("appToast").classList.remove("show");
+    }
+
+    function playZeldaSecretChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [392.00, 369.99, 311.13, 220.00, 207.65, 329.63, 415.30, 523.25];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const start = ctx.currentTime + i * 0.11;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.10, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.19);
+        });
+      } catch (e) {}
+    }
+
+    function getCityEmoji(city) {
+      const c = (city || "").toLowerCase();
+      if (/(tokyo|kyoto|osaka|kanazawa|shinjuku|japan|nara|sapporo|fukuoka)/.test(c)) return "⛩️";
+      if (/(coolum|caloundra|moffat|noosa|sunshine|gold coast|byron|beach|bay|sozopol|paphos|coastal|san sebasti)/.test(c)) return "🌊";
+      if (/(istanbul|turkey|türkiye)/.test(c)) return "🕌";
+      if (/(chișinău|chisinau|moldova|cricova|plovdiv|bulgaria)/.test(c)) return "🏛️";
+      if (/(singapore)/.test(c)) return "🦁";
+      return "📍";
+    }
+
+    function buildStampItems() {
+      const items = [];
+      trips.forEach(trip => {
+        const visitedCount = trip.stops.filter(s => s.visited).length;
+        const total = trip.stops.length;
+        const allVisited = total > 0 && visitedCount === total;
+        const mysteryIdx = typeof trip.mysteryPinIndex === "number"
+          ? Math.min(total - 1, Math.max(0, trip.mysteryPinIndex))
+          : 0;
+        const mysteryStop = trip.stops[mysteryIdx];
+        const mysteryUnlocked = Boolean(mysteryStop && mysteryStop.visited);
+
+        items.push({
+          type: "walk",
+          city: trip.city,
+          title: trip.title,
+          unlocked: allVisited,
+          progressText: allVisited ? (trip.isDemo ? "Demo Preview" : "Earned on foot") : `🔒 ${visitedCount}/${total}`,
+          date: allVisited ? (trip.completedDate || "Earned on foot") : `${visitedCount}/${total}`,
+          isDemo: Boolean(trip.isDemo)
+        });
+
+        items.push({
+          type: "mystery",
+          city: trip.city,
+          title: mysteryUnlocked ? `Secret: ${mysteryStop.name}` : "Hidden Mystery Stamp",
+          unlocked: mysteryUnlocked,
+          progressText: mysteryUnlocked ? "Secret Found!" : "🔒 Hidden",
+          date: mysteryUnlocked ? (mysteryStop.visitedDate || "Found on foot") : "Secret Pin",
+          isDemo: Boolean(trip.isDemo)
+        });
+      });
+      return items;
+    }
+
+    function renderFilterBar() {
+      const bar = document.getElementById("filterBar");
+      const stamps = buildStampItems();
+      const unlockedStamps = stamps.filter(s => s.unlocked).length;
+      const cities = [...new Set(trips.map(t => t.city))];
+
+      let html = `
+        <button class="pill-btn stamp-pill" onclick="openStampAlbumModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9e2a2b" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/>
+            <circle cx="12" cy="12" r="4.5"/>
+          </svg>
+          Stamps (${unlockedStamps}/${stamps.length})
+        </button>
+        <button class="pill-btn journal-pill" onclick="openJournalModal(null, 'all')">
+          📓 Journal
+        </button>
+        <button class="pill-btn ${selectedCity === 'ALL' ? 'active' : ''}" onclick="setCityFilter('ALL')">All Cities</button>
+      `;
+      cities.forEach(city => {
+        const cityTrips = trips.filter(t => t.city === city);
+        const v = cityTrips.reduce((a, t) => a + t.stops.filter(s => s.visited).length, 0);
+        const tot = cityTrips.reduce((a, t) => a + t.stops.length, 0);
+        const icon = getCityEmoji(city);
+        html += `<button class="pill-btn ${selectedCity === city ? 'active' : ''}" onclick="setCityFilter('${city.replace(/'/g, "\\'")}')">${icon} ${city} (${v}/${tot})</button>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    function setCityFilter(city) {
+      selectedCity = city;
+      renderFilterBar();
+      renderCards();
+    }
+
+    function renderCards() {
+      const wrap = document.getElementById("cardsWrap");
+      const filtered = selectedCity === "ALL" ? trips : trips.filter(t => t.city === selectedCity);
+
+      wrap.innerHTML = filtered.map(trip => {
+        const visitedCount = trip.stops.filter(s => s.visited).length;
+        const total = trip.stops.length;
+        const pct = total ? Math.round((visitedCount / total) * 100) : 0;
+        const isCompleted = pct === 100;
+        const cardThemeClass = isCompleted ? "dark-card" : "light-card";
+
+        const statusBadge = trip.isDemo
+          ? "✓ Demo complete"
+          : isCompleted
+            ? "✓ Earned on foot"
+            : `${visitedCount}/${total} visited`;
+
+        const medalUid = `cm-${trip.id.replace(/[^a-z0-9]/gi, "")}`;
+        const rightAction = isCompleted
+          ? `
+            <div class="completed-actions">
+              <button class="journal-card-btn" onclick="event.stopPropagation(); openJournalModal('${trip.id}', 'trip')">
+                📓 Journal
+              </button>
+              <div class="gold-medal" title="100% Completed on Foot" onclick="event.stopPropagation(); openStampAlbumModal();">
+                <svg viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="${medalUid}-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#fff9d6"/>
+                      <stop offset="35%" stop-color="#f7c948"/>
+                      <stop offset="75%" stop-color="#c9880b"/>
+                      <stop offset="100%" stop-color="#8a5200"/>
+                    </linearGradient>
+                    <radialGradient id="${medalUid}-face" cx="35%" cy="30%" r="70%">
+                      <stop offset="0%" stop-color="#fff5ba"/>
+                      <stop offset="55%" stop-color="#e5a928"/>
+                      <stop offset="100%" stop-color="#9e6400"/>
+                    </radialGradient>
+                    <clipPath id="${medalUid}-clip">
+                      <circle cx="60" cy="54" r="24"/>
+                    </clipPath>
+                    <path id="${medalUid}-arc" d="M 22,64 A 38,38 0 0,0 98,64" />
+                  </defs>
+                  <path d="${SCALLOP_OUTER}" fill="url(#${medalUid}-rim)" stroke="#7a4800" stroke-width="2"/>
+                  <circle cx="60" cy="60" r="46" fill="url(#${medalUid}-face)" stroke="#fff8dc" stroke-width="2"/>
+                  <circle cx="60" cy="60" r="41" fill="none" stroke="#8a5200" stroke-width="1.2" stroke-dasharray="3 2" opacity="0.65"/>
+                  <circle cx="60" cy="54" r="25.5" fill="#7a4800" stroke="#fff4b8" stroke-width="1.8"/>
+                  <image href="icon.png" x="35" y="29" width="50" height="50" clip-path="url(#${medalUid}-clip)" preserveAspectRatio="xMidYMid slice" style="filter: sepia(1) saturate(2.2) hue-rotate(-8deg) brightness(1.06) contrast(1.08);" />
+                  <text font-size="10.2" font-weight="900" fill="#4a2b00" letter-spacing="1.4">
+                    <textPath href="#${medalUid}-arc" startOffset="50%" text-anchor="middle">COMPLETED</textPath>
+                  </text>
+                </svg>
+              </div>
+            </div>
+          `
+          : "";
+
+        return `
+          <article class="walk-card ${cardThemeClass}" onclick="openWalk('${trip.id}')">
+            <div class="walk-card-bg" id="bg-${trip.id}"></div>
+            <div class="card-top">
+              <span class="city-tag">${getCityEmoji(trip.city)} ${trip.city}</span>
+              <div class="status-group">
+                <span class="status-pill">${statusBadge}</span>
+                <button class="menu-dots" onclick="event.stopPropagation(); openJournalModal('${trip.id}', 'trip')" title="Open Trip Journal">⋮</button>
+              </div>
+            </div>
+            <div class="card-mid">
+              <h2 class="card-title">${trip.title}</h2>
+              <div class="card-meta">${total} stops · ${isCompleted ? 'Completed · Tap to revisit' : 'Tap to walk'}</div>
+            </div>
+            ${visitedCount > 0 ? `
+              <div class="card-bot">
+                <div class="progress-wrap">
+                  <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                  <div class="progress-label">${pct}% · ${trip.isDemo ? 'Demo Preview' : 'On Foot'}</div>
+                </div>
+                ${rightAction}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join("");
+
+      filtered.forEach(trip => {
+        const bgEl = document.getElementById(`bg-${trip.id}`);
+        if (bgEl) applyBannerToElement(bgEl, trip);
+      });
+    }
+
+    // ============================================================
+    // IDENTITY 1: LOCATION STAMPS ALBUM (3x5 Grid + Touch Swipe)
+    // ============================================================
+    function openStampAlbumModal() {
+      stampAlbumPage = 0;
+      renderStampAlbum();
+      document.getElementById("stampAlbumModal").classList.add("open");
+    }
+
+    function changeStampPage(delta) {
+      const items = buildStampItems();
+      const totalPages = Math.max(1, Math.ceil(items.length / 15));
+      stampAlbumPage = Math.min(totalPages - 1, Math.max(0, stampAlbumPage + delta));
+      renderStampAlbum();
+    }
+
+    function renderStampAlbum() {
+      const items = buildStampItems();
+      const pageSize = 15;
+      const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+      const startIdx = stampAlbumPage * pageSize;
+      const slice = items.slice(startIdx, startIdx + pageSize);
+      const inkedWalks = items.filter(i => i.type === "walk" && i.unlocked).length;
+      const inkedSecrets = items.filter(i => i.type === "mystery" && i.unlocked).length;
+
+      document.getElementById("stampAlbumHeader").innerHTML = `
+        <span>✦ ${inkedWalks} Inked · ${inkedSecrets} Secrets · ${trips.length} Walks</span>
+        <span>${inkedWalks + inkedSecrets}/${items.length}</span>
+      `;
+      document.getElementById("stampPageIndicator").textContent = `Page ${stampAlbumPage + 1} of ${totalPages}`;
+      document.getElementById("prevStampPageBtn").disabled = stampAlbumPage === 0;
+      document.getElementById("nextStampPageBtn").disabled = stampAlbumPage >= totalPages - 1;
+
+      window._currentStampItems = items;
+      document.getElementById("stampGrid").innerHTML = slice.map((st, idx) => {
+        const absIdx = startIdx + idx;
+        const num = String(absIdx + 1).padStart(2, "0");
+        return `
+          <div class="medallion-slot ${st.unlocked ? 'unlocked' : 'locked'}" onclick="inspectStamp(${absIdx})">
+            <div class="medallion-svg-wrap">
+              <span class="medallion-num-badge">${num}</span>
+              ${renderCollectibleStampSVG(st, `${stampAlbumPage}-${idx}`)}
+            </div>
+            <div class="medallion-caption">${st.title}</div>
+            <div class="medallion-status-pill">${st.progressText}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    let currentInspectedStamp = null;
+
+    function inspectStamp(absIdx) {
+      const items = window._currentStampItems || buildStampItems();
+      const st = items[absIdx];
+      if (!st) return;
+      currentInspectedStamp = { ...st, num: String(absIdx + 1).padStart(2, "0") };
+      document.getElementById("stampInspectSvg").innerHTML = renderCollectibleStampSVG(st, `inspect-${absIdx}`);
+      document.getElementById("stampInspectTitle").textContent = st.title;
+      document.getElementById("stampInspectMeta").textContent = `${st.city.toUpperCase()} · Stamp #${currentInspectedStamp.num} · ${st.date}`;
+      const hintEl = document.getElementById("stampInspectHint");
+      const saveBtn = document.getElementById("saveStampCardBtn");
+      if (st.unlocked) {
+        hintEl.textContent = st.type === "mystery"
+          ? "✨ Secret pin discovered on foot! Save this collectible stamp card to your photos."
+          : "🏅 Earned on foot. Save this collectible stamp card as a keepsake.";
+        saveBtn.style.display = "inline-flex";
+      } else {
+        hintEl.textContent = st.type === "mystery"
+          ? `🔒 Hidden along the ${st.city} route—walk the stops on foot to hear the secret chime and unlock it.`
+          : `🔒 Progress: ${st.progressText}. Finish every stop on foot to ink this medallion.`;
+        saveBtn.style.display = "none";
+      }
+      document.getElementById("stampInspectModal").classList.add("open");
+    }
+
+    function downloadStampCard() {
+      if (!currentInspectedStamp) return;
+      const svgEl = document.querySelector("#stampInspectSvg svg");
+      if (!svgEl) return;
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 520;
+        canvas.height = 640;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fdf8ec";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#6b4423";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+        ctx.strokeStyle = "#d4b47a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+        ctx.drawImage(img, 100, 68, 320, 320);
+
+        ctx.fillStyle = "#2b2112";
+        ctx.font = "800 28px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(currentInspectedStamp.city.toUpperCase(), 260, 442);
+
+        ctx.fillStyle = "#5c4314";
+        ctx.font = "700 20px Georgia, serif";
+        ctx.fillText(currentInspectedStamp.title.slice(0, 34), 260, 480);
+
+        ctx.fillStyle = "#9e2a2b";
+        ctx.font = "700 18px system-ui, sans-serif";
+        ctx.fillText(`STAMP #${currentInspectedStamp.num} · ${currentInspectedStamp.date}`, 260, 522);
+
+        ctx.fillStyle = "#8a7552";
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.fillText("POCKETLORE · EARNED ON FOOT", 260, 578);
+
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          const slug = currentInspectedStamp.city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          a.download = `PocketLore-Stamp-${slug}-${currentInspectedStamp.num}.png`;
+          a.click();
+          showAppToast("🏅", "Stamp Card Saved", "Saved collectible stamp card to your Downloads / Photos.");
+        }, "image/png");
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgData);
+    }
+
+    (function enableAlbumSwipe() {
+      let startX = 0;
+      const grid = document.getElementById("stampGrid");
+      grid.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
+      grid.addEventListener("touchend", e => {
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 45) changeStampPage(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    })();
+
+    // ============================================================
+    // IDENTITY 2: TRIP JOURNAL + DUAL PHOTO WORKFLOW
+    // ============================================================
+    function openJournalModal(tripId, scope) {
+      journalTripId = tripId;
+      journalScope = scope || (tripId ? "trip" : "all");
+      document.getElementById("journalFilterTripBtn").style.display = tripId ? "inline-flex" : "none";
+      document.getElementById("journalFilterTripBtn").classList.toggle("active", journalScope === "trip");
+      document.getElementById("journalFilterAllBtn").classList.toggle("active", journalScope === "all");
+      renderJournalEntries();
+      document.getElementById("journalModal").classList.add("open");
+    }
+
+    function setJournalScope(scope) {
+      journalScope = scope;
+      document.getElementById("journalFilterTripBtn").classList.toggle("active", scope === "trip");
+      document.getElementById("journalFilterAllBtn").classList.toggle("active", scope === "all");
+      renderJournalEntries();
+    }
+
+    function openPolaroidLightbox(src, caption) {
+      currentLightboxData = { src, caption };
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxCaption").textContent = caption;
+      document.getElementById("polaroidLightbox").classList.add("open");
+    }
+
+    function downloadFramedPolaroid() {
+      const { src, caption } = currentLightboxData;
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => {
+        const pad = 28;
+        const bottomChin = 84;
+        const w = Math.max(420, img.width);
+        const h = Math.round(img.height * (w / img.width));
+        const canvas = document.createElement("canvas");
+        canvas.width = w + pad * 2;
+        canvas.height = h + pad + bottomChin;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, pad, pad, w, h);
+        ctx.strokeStyle = "#e6dec8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, pad, w, h);
+
+        ctx.fillStyle = "#241b0e";
+        ctx.font = "700 32px 'Caveat', Georgia, cursive";
+        ctx.textAlign = "center";
+        ctx.fillText(caption, canvas.width / 2, h + pad + 52);
+
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          const slug = caption.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+          a.download = `PocketLore-Polaroid-${slug}.png`;
+          a.click();
+          showAppToast("🖼️", "Polaroid Saved", "Framed Polaroid saved to your Downloads / Photos.");
+        }, "image/png");
+      };
+      img.src = src;
+    }
+
+    function saveUnframedOriginalToPhone(file, stopName) {
+      try {
+        const slug = (stopName || "stop").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28);
+        const stamp = new Date().toISOString().slice(0, 10);
+        const ext = (file.name && file.name.split(".").pop()) || "jpg";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = `PocketLore-${slug}-${stamp}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {}
+    }
+
+    function renderJournalEntries() {
+      const targetTrips = (journalScope === "trip" && journalTripId)
+        ? trips.filter(t => t.id === journalTripId)
+        : trips;
+
+      const entries = [];
+      targetTrips.forEach(t => {
+        t.stops.forEach(s => {
+          if (s.visited) entries.push({ trip: t, stop: s });
+        });
+      });
+
+      const titleTrip = journalTripId ? trips.find(t => t.id === journalTripId) : null;
+      document.getElementById("journalModalTitle").textContent =
+        (journalScope === "trip" && titleTrip) ? `📓 ${titleTrip.title}` : "📓 Trip Journal";
+
+      const photoCount = entries.reduce((sum, e) => sum + ((journalMeta[e.stop.id]?.photos || []).length), 0);
+      document.getElementById("journalStats").textContent =
+        `${entries.length} stops logged · ${photoCount} Polaroid(s) taped in`;
+
+      const list = document.getElementById("journalList");
+      if (!entries.length) {
+        list.innerHTML = `<p style="color:#6e5b3b;font-family:var(--hand-font);font-size:21px;">Walk a stop on foot (or tap 📸 on a stop) to open your first journal page...</p>`;
+        return;
+      }
+
+      list.innerHTML = entries.map(({ trip, stop }) => {
+        const meta = journalMeta[stop.id] || { note: "", photos: [] };
+        const postmarkDate = stop.visitedDate || new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+        const safeCaption = `${stop.name} · ${postmarkDate}`.replace(/'/g, "\\'");
+
+        const polaroids = (meta.photos || []).map((src, pIdx) => `
+          <div class="mirror-polaroid" onclick="openPolaroidLightbox('${src}', '${safeCaption}')">
+            <img src="${src}" alt="${stop.name}" />
+            <div class="polaroid-caption">${stop.name}</div>
+            <button class="remove-photo-btn" onclick="event.stopPropagation(); removeJournalPhoto('${stop.id}', ${pIdx})" title="Remove snapshot">✕</button>
+          </div>
+        `).join("");
+
+        return `
+          <div class="journal-album-sheet">
+            <div class="journal-postmark-row">
+              <div>
+                <div class="journal-stop-title">${stop.name}</div>
+                <div class="journal-city-meta">${trip.city} · ${trip.title}</div>
+              </div>
+              <span class="journal-postmark-badge">${postmarkDate}</span>
+            </div>
+            <textarea
+              class="journal-handwritten-input"
+              rows="2"
+              placeholder="Jot down a memory, coffee order, or street detail..."
+              onchange="updateJournalNote('${stop.id}', this.value)"
+            >${meta.note || ""}</textarea>
+            <div class="mirror-polaroid-board">
+              ${polaroids}
+              <div class="photo-action-col">
+                <label class="photo-stamp-btn camera-primary">
+                  📸 Snap & Auto-Save
+                  <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleJournalPhotoUpload('${stop.id}', event, true)" />
+                </label>
+                <label class="photo-stamp-btn">
+                  🖼️ Pick from Gallery
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleJournalPhotoUpload('${stop.id}', event, false)" />
+                </label>
+              </div>
+            </div>
+            <div class="photo-helper-hint">
+              <strong>Snap & Auto-Save</strong> saves a normal copy to your phone's Downloads/Photos AND pins a Polaroid here. <strong>Pick from Gallery</strong> adds an existing photo without duplicating it.
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateJournalNote(stopId, val) {
+      if (!journalMeta[stopId]) journalMeta[stopId] = { note: "", photos: [] };
+      journalMeta[stopId].note = val;
+      saveState();
+    }
+
+    function handleJournalPhotoUpload(stopId, event, isDirectCameraCapture, openJournalAfter = false) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      let foundStop = null;
+      let foundTrip = null;
+      trips.forEach(t => {
+        const s = t.stops.find(x => x.id === stopId);
+        if (s) { foundStop = s; foundTrip = t; }
+      });
+
+      if (foundStop) {
+        foundStop.visited = true;
+        if (!foundStop.visitedDate) {
+          foundStop.visitedDate = new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+        }
+      }
+
+      if (isDirectCameraCapture) {
+        saveUnframedOriginalToPhone(file, foundStop ? foundStop.name : stopId);
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          if (!journalMeta[stopId]) journalMeta[stopId] = { note: "", photos: [] };
+          journalMeta[stopId].photos = [...(journalMeta[stopId].photos || []), compressed];
+          saveState();
+          renderWalkStops();
+          if (openJournalAfter && foundTrip) {
+            openJournalModal(foundTrip.id, "trip");
+          } else {
+            renderJournalEntries();
+          }
+          if (isDirectCameraCapture) {
+            showAppToast("📸", "Polaroid & Original Saved", "Polaroid pinned to your journal and full photo saved to Downloads/Photos.");
+          } else {
+            showAppToast("🖼️", "Polaroid Pinned", "Added to your Trip Journal without duplicating your gallery file.");
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeJournalPhoto(stopId, photoIdx) {
+      if (!journalMeta[stopId]) return;
+      journalMeta[stopId].photos.splice(photoIdx, 1);
+      saveState();
+      renderJournalEntries();
+    }
+
+    function exportJournalTxt() {
+      const lines = ["POCKETLORE TRIP JOURNAL", "=======================", ""];
+      trips.forEach(t => {
+        const visited = t.stops.filter(s => s.visited);
+        if (!visited.length) return;
+        lines.push(`${t.city.toUpperCase()} — ${t.title}`);
+        visited.forEach(s => {
+          const meta = journalMeta[s.id] || {};
+          lines.push(`  • ${s.name}${meta.note ? ` — "${meta.note}"` : ""}${meta.photos?.length ? ` [${meta.photos.length} Polaroid(s) pinned]` : ""}`);
+        });
+        lines.push("");
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pocketlore-trip-journal.txt";
+      a.click();
+    }
+
+    // --- Active Walk (Overview / Pack Setup + 5 Interest Toggles + Live Map Stage) ---
+    let currentStopIdx = 0;
+    let activeLens = "tips";
+    let walkStage = "overview"; // "overview" | "live"
+    let wakeLockSentinel = null;
+
+    const INTEREST_DEFS = [
+      { key: "tips", icon: "💡", label: "Traveler's Tips", offLabel: "Tips" },
+      { key: "photo", icon: "📸", label: "Best Photo Spots", offLabel: "Photo" },
+      { key: "history", icon: "🏛️", label: "History & Culture", offLabel: "History" },
+      { key: "funFact", icon: "✨", label: "Fun Facts", offLabel: "Fun Fact" },
+      { key: "food", icon: "🍴", label: "Food & Must-Eats", offLabel: "Food", vip: true }
+    ];
+
+    let enabledInterests = { tips: true, photo: true, history: true, funFact: true, food: true };
+
+    function openWalk(tripId) {
+      activeTripId = tripId;
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+
+      const ordered = getOrderedStops(trip);
+      const firstUnvisited = ordered.findIndex(s => !s.visited);
+      currentStopIdx = firstUnvisited >= 0 ? firstUnvisited : 0;
+      activeLens = "tips";
+
+      document.getElementById("walkViewTitle").textContent = trip.title;
+      document.getElementById("walkView").classList.add("open");
+      setWalkMode(trip.isDemo ? "demo" : "guided", true);
+      updateReverseButtonUI();
+      showWalkOverviewStage(trip);
+    }
+
+    function showWalkOverviewStage(trip) {
+      walkStage = "overview";
+      document.getElementById("walkOverviewStage").style.display = "block";
+      document.getElementById("walkLiveStage").classList.remove("open");
+      document.getElementById("walkBackOrOverviewBtn").textContent = "← Exit";
+      renderWalkOverview(trip);
+    }
+
+    function launchWalkStage(mode, startIdx = null) {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      setWalkMode(mode, true);
+      if (typeof startIdx === "number") currentStopIdx = startIdx;
+      walkStage = "live";
+      document.getElementById("walkOverviewStage").style.display = "none";
+      document.getElementById("walkLiveStage").classList.add("open");
+      document.getElementById("walkBackOrOverviewBtn").textContent = "← Pack";
+      renderWalkStops();
+      initWalkMap(trip);
+    }
+
+    function handleWalkTopBack() {
+      if (walkStage === "live") {
+        const trip = trips.find(t => t.id === activeTripId);
+        stopAllAudio();
+        if (trip) showWalkOverviewStage(trip);
+      } else {
+        closeWalkView();
+      }
+    }
+
+    function toggleInterestKey(key) {
+      enabledInterests[key] = !enabledInterests[key];
+      const trip = trips.find(t => t.id === activeTripId);
+      if (trip) renderInterestToggles(trip);
+    }
+
+    function renderInterestToggles() {
+      const grid = document.getElementById("interestTogglesGrid");
+      if (!grid) return;
+      grid.innerHTML = INTEREST_DEFS.map((item, idx) => {
+        const isOn = Boolean(enabledInterests[item.key]);
+        const spanCls = idx === INTEREST_DEFS.length - 1 ? "span-2" : "";
+        return `
+          <button type="button" class="interest-tile ${spanCls} ${isOn ? '' : 'off'}" onclick="toggleInterestKey('${item.key}')">
+            <span class="interest-tile-left">
+              <span>${item.icon}</span>
+              <span>${item.label}</span>
+              ${item.vip ? '<span class="interest-vip">VIP</span>' : ''}
+            </span>
+            <span class="on-pill">${isOn ? 'ON ✓' : 'OFF'}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderWalkOverview(trip) {
+      const bgEl = document.getElementById("walkHeroBg");
+      if (bgEl) applyBannerToElement(bgEl, trip);
+
+      const estMins = Math.max(15, trip.stops.length * 9);
+      const estKm = (trip.stops.length * 0.36).toFixed(1);
+      document.getElementById("walkHeroChips").innerHTML = `
+        <span class="hero-meta-chip city">${trip.city.toUpperCase()}</span>
+        <span class="hero-meta-chip">★ 4.7</span>
+        <span class="hero-meta-chip">🕒 ${estKm} km · ${estMins} min</span>
+      `;
+      document.getElementById("walkHeroTitle").textContent = trip.title;
+      document.getElementById("walkHeroSub").textContent = `${trip.city} · ${trip.stops.length} stops · Audio walking tour ready`;
+
+      renderInterestToggles();
+
+      const ordered = getOrderedStops(trip);
+      document.getElementById("overviewStopsList").innerHTML = ordered.map((stop, idx) => {
+        const origNum = trip.stops.findIndex(s => s.id === stop.id) + 1;
+        const cat = stop.tag || (idx === 0 ? "Start Point" : "Stop");
+        const rating = stop.rating ? ` · ${stop.rating} ★` : "";
+        return `
+          <div class="overview-stop-row" onclick="launchWalkStage('${trip.isDemo ? 'demo' : 'guided'}', ${idx})">
+            <div class="overview-stop-left">
+              <div class="overview-num-circle">${origNum}</div>
+              <div>
+                <div class="overview-stop-name">${stop.name}${rating}</div>
+                <div class="overview-stop-meta">🥾 ${stop.visited ? 'Visited' : '4 min walk'}</div>
+              </div>
+            </div>
+            <span class="overview-cat-pill">${cat}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetActiveTripPins() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      if (!confirm(`Reset all visited pins for "${trip.title}"?`)) return;
+      trip.stops.forEach(s => { s.visited = false; s.visitedDate = ""; });
+      trip.completedDate = "";
+      currentStopIdx = 0;
+      saveState();
+      renderWalkOverview(trip);
+      showAppToast("↺", "Pins Reset", "All stops cleared for a fresh walk.");
+    }
+
+    function stopAllAudio() {
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+        activeAudioEl = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      isAudioPlaying = false;
+      const btn = document.getElementById("playPauseBtn");
+      if (btn) { btn.textContent = "▶"; btn.classList.remove("playing"); }
+      document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+    }
+
+    function closeWalkView() {
+      stopAllAudio();
+      if (wakeLockSentinel) {
+        wakeLockSentinel.release().catch(() => {});
+        wakeLockSentinel = null;
+      }
+      document.getElementById("walkView").classList.remove("open");
+      renderFilterBar();
+      renderCards();
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById("awakeToggleBtn");
+      if (wakeLockSentinel) {
+        await wakeLockSentinel.release().catch(() => {});
+        wakeLockSentinel = null;
+        btn.classList.add("off");
+        showAppToast("🌙", "Screen Sleep Normal", "Screen wake lock turned off.");
+        return;
+      }
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+          btn.classList.remove("off");
+          showAppToast("☀️", "Screen Awake", "Display will stay awake during your walk.");
+        } else {
+          btn.classList.toggle("off");
+        }
+      } catch (e) {
+        showAppToast("☀️", "Awake Unavailable", "Your browser blocked screen wake lock.");
+      }
+    }
+
+    function cycleWalkMode() {
+      const next = walkMode === "demo" ? "guided" : (walkMode === "guided" ? "wander" : "demo");
+      setWalkMode(next);
+    }
+
+    function openWalkToolsMenu() {
+      document.getElementById("walkToolsModal").classList.add("open");
+    }
+
+    function openStopsDrawer() {
+      renderStopsDrawer();
+      document.getElementById("stopsDrawerModal").classList.add("open");
+    }
+
+    function renderStopsDrawer() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      const list = document.getElementById("stopsDrawerList");
+      list.innerHTML = ordered.map((stop, idx) => {
+        const origNum = trip.stops.findIndex(s => s.id === stop.id) + 1;
+        return `
+          <div class="drawer-stop-item ${idx === currentStopIdx ? 'active' : ''} ${stop.visited ? 'visited' : ''}" onclick="selectStop(${idx}); closeModal('stopsDrawerModal');">
+            <div style="min-width:0;">
+              <strong>#${origNum} ${stop.name}</strong>
+              <div style="font-size:11.5px;color:var(--muted);">${stop.visited ? '✓ Visited' : 'Tap to jump here'}</div>
+            </div>
+            <span style="font-size:13px;font-weight:800;color:var(--navy);">${idx === currentStopIdx ? '● Here' : '→'}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectStop(idx) {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      currentStopIdx = Math.max(0, Math.min(ordered.length - 1, idx));
+      renderWalkStops();
+      initWalkMap(trip);
+    }
+
+    function goToNextStop() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      if (currentStopIdx < ordered.length - 1) {
+        selectStop(currentStopIdx + 1);
+      } else {
+        showAppToast("🎉", "End of Walk", "You're at the final pin! Check your Stamps & Journal.");
+      }
+    }
+
+    function toggleReverseRoute() {
+      isReversed = !isReversed;
+      currentStopIdx = 0;
+      updateReverseButtonUI();
+      const trip = trips.find(t => t.id === activeTripId);
+      if (trip) {
+        renderWalkOverview(trip);
+        if (walkStage === "live") {
+          renderWalkStops();
+          initWalkMap(trip);
+        }
+      }
+    }
+
+    function updateReverseButtonUI() {
+      const btn = document.getElementById("reverseToggleBtn");
+      if (btn) {
+        btn.textContent = isReversed ? "⇅ Reverse Order" : "⇅ Normal Order";
+        btn.classList.toggle("active", isReversed);
+      }
+    }
+
+    function getOrderedStops(trip) {
+      return isReversed ? [...trip.stops].reverse() : [...trip.stops];
+    }
+
+    function buildDirectionalAudioScript(trip, stop, idxInOrder, orderedStops) {
+      const isFirst = idxInOrder === 0;
+      const isLast = idxInOrder === orderedStops.length - 1;
+      const nextStop = !isLast ? orderedStops[idxInOrder + 1] : null;
+
+      let prefix = "";
+      if (isReversed && isFirst) prefix = `Starting in reverse from ${stop.name}. `;
+      else if (isFirst) prefix = `Welcome to the start of your walk at ${stop.name}. `;
+
+      const parts = [stop.script];
+      INTEREST_DEFS.forEach(item => {
+        if (!enabledInterests[item.key]) return;
+        const val = stop[item.key];
+        if (val && item.key !== "tips") parts.push(val);
+      });
+
+      let suffix = "";
+      if (isLast) suffix = isReversed ? " You've completed the route in reverse—great walk." : " That wraps up your walk.";
+      else if (nextStop) suffix = isReversed ? ` Next, head back along the route toward ${nextStop.name}.` : ` Next, continue on toward ${nextStop.name}.`;
+
+      return `${prefix}${parts.join(" ")}${suffix}`;
+    }
+
+    function getLensText(stop, lens) {
+      if (lens === "tips") return stop.tips || stop.script || "Take a moment to look around and soak in the street atmosphere.";
+      if (lens === "photo") return stop.photo || `Best angle: step back a few paces from ${stop.name} and frame the surrounding architecture or street life.`;
+      if (lens === "history") return stop.history || `${stop.name} is a key landmark along this neighborhood route, shaped by decades of local culture.`;
+      if (lens === "funFact") return stop.funFact || `Keep an eye out for small local details around ${stop.name}—every walk also hides a secret mystery stamp!`;
+      if (lens === "food") return stop.food || stop.hydrationNote || "Look for independent cafés, bakeries, or corner stops within a block of this pin.";
+      return stop.script || "";
+    }
+
+    function setActiveLens(lens) {
+      activeLens = lens;
+      renderWalkStops();
+    }
+
+    function renderWalkStops() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      if (currentStopIdx >= ordered.length) currentStopIdx = 0;
+      const stop = ordered[currentStopIdx];
+      if (!stop) return;
+
+      const origNum = trip.stops.findIndex(s => s.id === stop.id) + 1;
+      const pct = Math.round(((currentStopIdx + 1) / ordered.length) * 100);
+      const photoCount = (journalMeta[stop.id]?.photos || []).length;
+      const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}&travelmode=walking`;
+
+      const atPill = document.getElementById("mapAtPill");
+      if (atPill) atPill.textContent = `At: ${stop.name}`;
+
+      const nextBtn = document.getElementById("nextPinBtn");
+      if (nextBtn) nextBtn.textContent = currentStopIdx < ordered.length - 1 ? "Next Pin →" : "✓ Final Pin";
+
+      const container = document.getElementById("focusedStopContainer");
+      container.innerHTML = `
+        <div class="stop-progress-row">
+          <span class="stop-count-pill">Stop ${currentStopIdx + 1} of ${ordered.length}</span>
+          <div class="stop-mini-bar"><div class="stop-mini-fill" style="width:${pct}%"></div></div>
+        </div>
+
+        <div class="stop-title-row">
+          <h2 class="stop-main-title">${stop.name}</h2>
+          <span class="stop-arrived-tag">${stop.visited ? 'Arrived' : 'On Route'}</span>
+        </div>
+
+        <div class="stop-action-pills">
+          <button class="stop-action-pill" onclick="openJournalModal('${trip.id}', 'trip')">📝 Note</button>
+          <label class="stop-action-pill">
+            📸 Snap${photoCount ? ` (${photoCount})` : ''}
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleJournalPhotoUpload('${stop.id}', event, true, true)" />
+          </label>
+          <a class="stop-action-pill blue-pill" href="${dirUrl}" target="_blank" rel="noopener">🧭 Directions</a>
+        </div>
+
+        <div class="stop-summary-box">
+          <div class="stop-badges-row">
+            <span class="stop-tag-chip">${String(origNum).padStart(2, '0')} ${stop.tag || trip.city}</span>
+            ${stop.rating ? `<span class="stop-tag-chip">★ ${stop.rating}</span>` : ''}
+          </div>
+          <p class="stop-summary-text">${stop.script}</p>
+          ${stop.menuHighlights ? `<div class="stop-menu-hl">Menu highlights: ${stop.menuHighlights}</div>` : ''}
+          ${stop.hydrationNote ? `<div class="hydration-chip">💧 <strong>Hydration Tip:</strong> ${stop.hydrationNote}</div>` : ''}
+        </div>
+
+        <div class="lens-tabs-grid">
+          <button class="lens-tab-btn ${activeLens === 'tips' ? 'active' : ''}" onclick="setActiveLens('tips')"><span class="lens-ico">💡</span>Tips</button>
+          <button class="lens-tab-btn ${activeLens === 'photo' ? 'active' : ''}" onclick="setActiveLens('photo')"><span class="lens-ico">📸</span>Photo</button>
+          <button class="lens-tab-btn ${activeLens === 'history' ? 'active' : ''}" onclick="setActiveLens('history')"><span class="lens-ico">🏛️</span>History</button>
+          <button class="lens-tab-btn ${activeLens === 'funFact' ? 'active' : ''}" onclick="setActiveLens('funFact')"><span class="lens-ico">✨</span>Fun Fact</button>
+          <button class="lens-tab-btn ${activeLens === 'food' ? 'active' : ''}" onclick="setActiveLens('food')"><span class="lens-ico">🍴</span>Food</button>
+        </div>
+
+        <div class="lens-content-box">${getLensText(stop, activeLens)}</div>
+      `;
+    }
+
+    function replayCurrentStop() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      const stop = ordered[currentStopIdx];
+      if (stop) playStopAudio(trip.id, stop.id, currentStopIdx);
+    }
+
+    function togglePlayCurrentStop() {
+      if (isAudioPlaying) stopAllAudio();
+      else replayCurrentStop();
+    }
+
+    function playStopAudio(tripId, stopId, idxInOrder) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      const ordered = getOrderedStops(trip);
+      const stop = ordered[idxInOrder];
+      if (!stop) return;
+
+      const origIdx = trip.stops.findIndex(s => s.id === stopId);
+      const wasVisited = Boolean(stop.visited);
+
+      stop.visited = true;
+      const todayStr = new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+      if (!stop.visitedDate) stop.visitedDate = todayStr;
+
+      const isMysteryPin = origIdx === trip.mysteryPinIndex;
+      if (!wasVisited && isMysteryPin) playZeldaSecretChime();
+      if (trip.stops.every(s => s.visited) && !trip.completedDate) {
+        trip.completedDate = todayStr;
+        if (wasVisited || !isMysteryPin) playZeldaSecretChime();
+      }
+
+      saveState();
+      renderWalkStops();
+
+      const text = buildDirectionalAudioScript(trip, stop, idxInOrder, ordered);
+      stopAllAudio();
+
+      const playBtn = document.getElementById("playPauseBtn");
+      if (playBtn) { playBtn.textContent = "⏸"; playBtn.classList.add("playing"); }
+      document.getElementById("walkBottomBar")?.classList.add("is-playing");
+
+      const onAudioFinished = () => {
+        isAudioPlaying = false;
+        activeAudioEl = null;
+        if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
+        document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+        if (pendingHydrationMsg) {
+          showHydrationToast(pendingHydrationMsg);
+          pendingHydrationMsg = null;
+        }
+      };
+
+      const speakFallback = () => {
+        if (!("speechSynthesis" in window)) return;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.98;
+        isAudioPlaying = true;
+        utter.onend = onAudioFinished;
+        window.speechSynthesis.speak(utter);
+      };
+
+      const audioFile = stop.audio || (trip.id === "shinjuku-demo" ? `shinjuku-${origIdx + 1}.mp3` : "");
+      if (audioFile) {
+        const candidates = audioFile.includes("/") ? [audioFile] : [audioFile, `audio/${audioFile}`];
+        let cIdx = 0;
+        const tryPlayMp3 = () => {
+          if (cIdx >= candidates.length) { speakFallback(); return; }
+          const src = candidates[cIdx++];
+          const audio = new Audio(src);
+          activeAudioEl = audio;
+          isAudioPlaying = true;
+          audio.onended = onAudioFinished;
+          audio.onerror = () => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); };
+          audio.play().catch(() => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); });
+        };
+        tryPlayMp3();
+      } else {
+        speakFallback();
+      }
+    }
+
+    function initWalkMap(trip) {
+      const ordered = getOrderedStops(trip);
+      if (!ordered.length) return;
+      if (!mapInstance) {
+        mapInstance = L.map("walkMap", { zoomControl: false });
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19, attribution: "Tiles &copy; Esri"
+        }).addTo(mapInstance);
+      }
+      mapInstance.eachLayer(layer => {
+        if (layer instanceof L.Marker || layer instanceof L.Polyline) mapInstance.removeLayer(layer);
+      });
+      const latlngs = ordered.map(s => [s.lat, s.lng]);
+      routePolyline = L.polyline(latlngs, {
+        color: isReversed ? "#d97706" : "#4a6fa5", weight: 3.5, dashArray: "7, 7"
+      }).addTo(mapInstance);
+
+      ordered.forEach((s, idx) => {
+        const origNum = trip.stops.findIndex(x => x.id === s.id) + 1;
+        const cls = idx === currentStopIdx ? "num-pin-icon active-pin" : (s.visited ? "num-pin-icon visited-pin" : "num-pin-icon");
+        const icon = L.divIcon({ className: "", html: `<div class="${cls}">${origNum}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        L.marker([s.lat, s.lng], { icon }).addTo(mapInstance).on("click", () => selectStop(idx));
+      });
+      setTimeout(() => {
+        mapInstance.invalidateSize();
+        const cur = ordered[currentStopIdx];
+        if (cur) mapInstance.setView([cur.lat, cur.lng], 16, { animate: true });
+        else mapInstance.fitBounds(routePolyline.getBounds(), { padding: [26, 26] });
+      }, 120);
+    }
+
+    // --- Non-Intrusive 10,000-Step (~7.5 km) Hydration Monitor ---
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function playGentleChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.56);
+      } catch (e) {}
+    }
+
+    function findContextualHydrationNote(lat, lng) {
+      let bestNote = null;
+      let bestDist = Infinity;
+      const pool = activeTripId ? trips.filter(t => t.id === activeTripId) : trips;
+      pool.forEach(t => {
+        t.stops.forEach(s => {
+          if (s.hydrationNote && s.hydrationNote.trim()) {
+            const d = lat && lng ? haversineMeters(lat, lng, s.lat, s.lng) : 0;
+            if (d < bestDist) {
+              bestDist = d;
+              bestNote = `${s.name}: ${s.hydrationNote}`;
+            }
+          }
+        });
+      });
+      return bestNote || "You've logged ~10,000 steps (7.5 km) — good time for a sip from your water bottle or a quick drink stop.";
+    }
+
+    function showHydrationToast(msg) {
+      if (isAudioPlaying) {
+        pendingHydrationMsg = msg;
+        return;
+      }
+      playGentleChime();
+      showAppToast("💧", "10,000 Steps (~7.5 km) · Hydration Check", msg, 8000);
+    }
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.watchPosition(pos => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        if (accuracy && accuracy > 65) return;
+        if (lastCoords) {
+          const delta = haversineMeters(lastCoords.lat, lastCoords.lng, latitude, longitude);
+          if (delta >= 8 && delta <= 250) {
+            cumulativeMeters += delta;
+            localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters)));
+            const bucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
+            if (bucket > lastHydrationBucket) {
+              lastHydrationBucket = bucket;
+              showHydrationToast(findContextualHydrationNote(latitude, longitude));
+            }
+          }
+        }
+        lastCoords = { lat: latitude, lng: longitude };
+
+        // Live blue GPS dot on active walk map
+        if (activeTripId && mapInstance) {
+          if (!userMarker) {
+            userMarker = L.circleMarker([latitude, longitude], {
+              radius: 7.5, fillColor: "#2563eb", color: "#ffffff", weight: 2.5, fillOpacity: 0.95
+            }).addTo(mapInstance);
+          } else {
+            userMarker.setLatLng([latitude, longitude]);
+          }
+
+          // 45m Proximity Auto-Trigger for Wander Mode & Guided GPS
+          if (walkMode === "wander" || walkMode === "guided") {
+            const trip = trips.find(t => t.id === activeTripId);
+            if (trip) {
+              const ordered = getOrderedStops(trip);
+              ordered.forEach((st, idx) => {
+                if (st.visited) return;
+                const dist = haversineMeters(latitude, longitude, st.lat, st.lng);
+                if (dist <= 45) {
+                  if (walkMode === "wander" || idx === currentStopIdx) {
+                    currentStopIdx = idx;
+                    renderWalkStops();
+                    initWalkMap(trip);
+                    if (!isAudioPlaying) {
+                      playStopAudio(trip.id, st.id, idx);
+                      showAppToast("📍", "Arrived on Foot", `Triggered ${st.name} (${Math.round(dist)}m away).`);
+                    }
+                  }
+                }
+              });
+            }
+          }
+        }
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 10000 });
+    }
+
+    // --- Build with AI Prompt & JSON Import ---
+    let selectedAiVibe = "Local hidden gems, quirky architecture, neighborhood stories & great food/drinks";
+
+    function selectAiVibe(btn, vibeText) {
+      selectedAiVibe = vibeText;
+      document.querySelectorAll("#aiVibeGrid .ai-vibe-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      updateAiPromptPreview();
+    }
+
+    function updateAiPromptPreview() {
+      const city = (document.getElementById("aiCityInput")?.value || "").trim() || "[CITY / NEIGHBORHOOD]";
+      const vibe = selectedAiVibe;
+      const pins = (document.getElementById("aiPinsInput")?.value || "").trim();
+      const pinsLine = pins ? `\nInclude these specific places/pins: ${pins}.` : "";
+
+      document.getElementById("aiPromptBox").value =
+`Create a PocketLore walking tour JSON pack for ${city}.
+Focus: ${vibe}.${pinsLine}
+Output ONLY valid JSON (no markdown) matching this exact schema:
+{
+  "id": "unique-slug",
+  "city": "${city}",
+  "title": "Short Catchy Walk Title",
+  "banner": "banners/coastal.jpg",
+  "stops": [
+    {
+      "id": "s1",
+      "name": "Stop Name",
+      "tag": "Short Category (e.g. Headland, Alley, Bar)",
+      "rating": "4.7",
+      "lat": -26.5312,
+      "lng": 153.0956,
+      "script": "2-3 engaging spoken-word sentences written so they flow naturally even if walked in reverse order.",
+      "menuHighlights": "Optional: Espresso · Local dish · Drink",
+      "tips": "Practical insider tip for this exact spot.",
+      "photo": "Best photo vantage point or framing advice.",
+      "history": "Brief local history or backstory.",
+      "funFact": "Quirky detail or hidden factoid.",
+      "food": "Nearby food, coffee, or drink recommendation.",
+      "hydrationNote": "Optional 10,000-step break tip (water, coffee, or cold drink stop)."
+    }
+  ]
+}`;
+    }
+
+    function openAiBuilderModal() {
+      updateAiPromptPreview();
+      document.getElementById("aiModal").classList.add("open");
+    }
+
+    function copyAiPrompt() {
+      const box = document.getElementById("aiPromptBox");
+      box.select();
+      navigator.clipboard?.writeText(box.value);
+      showAppToast("📋", "Prompt Copied", "Paste it into Gemini or ChatGPT to generate your walk JSON.");
+    }
+
+    function openImportModal() {
+      document.getElementById("importModal").classList.add("open");
+    }
+
+    function importTripPack() {
+      try {
+        let raw = document.getElementById("jsonImportInput").value.trim();
+        if (raw.includes("#pack=") || raw.includes("pack=")) {
+          const b64 = raw.split("pack=")[1].split("&")[0].replace(/-/g, "+").replace(/_/g, "/");
+          raw = decodeURIComponent(escape(atob(b64)));
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed.title || !Array.isArray(parsed.stops)) throw new Error("Missing title or stops");
+        parsed.id = parsed.id || `trip-${Date.now()}`;
+        parsed.city = parsed.city || "Custom Walk";
+        parsed.mysteryPinIndex = typeof parsed.mysteryPinIndex === "number"
+          ? parsed.mysteryPinIndex
+          : Math.floor(Math.random() * Math.max(1, parsed.stops.length));
+        parsed.stops = parsed.stops.map((s, idx) => ({
+          id: s.id || `${parsed.id}-s${idx+1}`,
+          name: s.name,
+          tag: s.tag || "",
+          rating: s.rating || "",
+          lat: Number(s.lat),
+          lng: Number(s.lng),
+          visited: Boolean(s.visited),
+          visitedDate: s.visitedDate || "",
+          audio: s.audio || "",
+          script: s.script || "",
+          menuHighlights: s.menuHighlights || "",
+          tips: s.tips || "",
+          photo: s.photo || "",
+          history: s.history || "",
+          funFact: s.funFact || "",
+          food: s.food || "",
+          hydrationNote: s.hydrationNote || ""
+        }));
+        trips.unshift(parsed);
+        saveState();
+        closeModal("importModal");
+        document.getElementById("jsonImportInput").value = "";
+        renderFilterBar();
+        renderCards();
+      } catch (err) {
+        showAppToast("⚠️", "Import Failed", "Check your JSON brackets or Magic Link and try again.", 7000);
+      }
+    }
+
+    // --- Walk Mode & Tools (Guided GPS / Wander Mode / Demo Mode) ---
+    function setWalkMode(mode, silent = false) {
+      walkMode = mode;
+      const btn = document.getElementById("modeCycleBtn");
+      if (btn) {
+        btn.classList.remove("wander", "guided");
+        if (mode === "demo") {
+          btn.textContent = "DEMO";
+        } else if (mode === "wander") {
+          btn.textContent = "WANDER";
+          btn.classList.add("wander");
+        } else {
+          btn.textContent = "GUIDED";
+          btn.classList.add("guided");
+        }
+      }
+      if (!silent) {
+        if (mode === "wander") {
+          showAppToast("🚶", "Wander Mode Active", "Walk freely in any order — nearby stops trigger automatically when you pass within 45m.");
+        } else if (mode === "demo") {
+          showAppToast("🎧", "Demo Mode Active", "Preview any stop's audio from anywhere without needing GPS.");
+        } else {
+          showAppToast("🧭", "Guided GPS Mode", "Follow the numbered route on the map with turn-by-turn stop order.");
+        }
+      }
+    }
+
+    function centerMapOnUser() {
+      if (!mapInstance) return;
+      if (lastCoords) {
+        mapInstance.setView([lastCoords.lat, lastCoords.lng], 16);
+        if (userMarker) mapInstance.removeLayer(userMarker);
+        userMarker = L.circleMarker([lastCoords.lat, lastCoords.lng], {
+          radius: 8, fillColor: "#2563eb", color: "#ffffff", weight: 2.5, fillOpacity: 0.95
+        }).addTo(mapInstance).bindPopup("You are here").openPopup();
+      } else {
+        showAppToast("📡", "Waiting for GPS", "Step outside or allow location access to center on your position.");
+      }
+    }
+
+    function shareActiveTripMagicLink() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      try {
+        const cleanTrip = { ...trip, stops: trip.stops.map(s => ({ ...s, visited: false, visitedDate: "" })) };
+        const jsonStr = JSON.stringify(cleanTrip);
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const url = `${location.origin}${location.pathname}#pack=${b64}`;
+        if (navigator.share) {
+          navigator.share({ title: trip.title, text: `Walk "${trip.title}" on PocketLore`, url }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(url);
+          showAppToast("🔗", "Magic Link Copied", "Send this link to a friend — opening it imports the walk automatically.");
+        }
+      } catch (e) {
+        showAppToast("⚠️", "Share Error", "Could not generate Magic Link for this walk.");
+      }
+    }
+
+    function exportActiveTripJson() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${trip.id || "pocketlore-walk"}.json`;
+      a.click();
+      showAppToast("⬇", "JSON Exported", `Saved ${trip.title} as a .json trip pack.`);
+    }
+
+    function deleteActiveTrip() {
+      const trip = trips.find(t => t.id === activeTripId);
+      if (!trip) return;
+      if (!confirm(`Delete "${trip.title}" from your walks?`)) return;
+      trips = trips.filter(t => t.id !== activeTripId);
+      saveState();
+      closeWalkView();
+      showAppToast("🗑", "Walk Deleted", `Removed "${trip.title}".`);
+    }
+
+    // --- Add Trip Pack Helpers: Clipboard, .json File, Magic Link, Clear Cache & Reset ---
+    async function pasteFromClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById("jsonImportInput").value = text;
+        showAppToast("📋", "Pasted", "Ready to tap Import Walk.");
+      } catch (e) {
+        showAppToast("📋", "Paste Manually", "Long-press the text box and tap Paste.");
+      }
+    }
+
+    function importTripFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("jsonImportInput").value = e.target.result || "";
+        importTripPack();
+      };
+      reader.readAsText(file);
+    }
+
+    async function clearAppCacheAndReload() {
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        showAppToast("🧹", "Cache Cleared", "Reloading fresh version...");
+        setTimeout(() => location.reload(true), 600);
+      } catch (e) {
+        location.reload();
+      }
+    }
+
+    function resetAppData() {
+      if (!confirm("Reset all saved walks, stamps, and journal entries back to defaults?")) return;
+      Object.keys(localStorage).forEach(k => {
+        if (k.toLowerCase().includes("pocketlore")) localStorage.removeItem(k);
+      });
+      clearAppCacheAndReload();
+    }
+
+    // Auto-import Magic Link from URL hash (#pack=...)
+    (function checkMagicLinkHash() {
+      if (!location.hash || !location.hash.includes("pack=")) return;
+      try {
+        const rawB64 = location.hash.split("pack=")[1].split("&")[0];
+        const b64 = rawB64.replace(/-/g, "+").replace(/_/g, "/");
+        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        const parsed = JSON.parse(jsonStr);
+        if (parsed && parsed.title && Array.isArray(parsed.stops)) {
+          document.getElementById("jsonImportInput").value = jsonStr;
+          importTripPack();
+          history.replaceState(null, "", location.pathname);
+          showAppToast("✨", "Magic Link Imported", `Added "${parsed.title}" to your walks!`);
+        }
+      } catch (e) {}
+    })();
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    const WELCOME_KEY = "pocketlore_welcome_dismissed_v44";
+    function dismissWelcomeNudge() {
+      localStorage.setItem(WELCOME_KEY, "1");
+      const el = document.getElementById("welcomeNudge");
+      if (el) el.style.display = "none";
+    }
+    (function initWelcomeNudge() {
+      const el = document.getElementById("welcomeNudge");
+      if (!el) return;
+      if (!localStorage.getItem(WELCOME_KEY)) el.style.display = "flex";
+    })();
+
+    renderFilterBar();
+    renderCards();
+  </script>
+</body>
+</html>
