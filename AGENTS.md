@@ -13,11 +13,11 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 
 ## Repository Map
 
-- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v55`).
+- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v56`).
 - `sw.js` — Service Worker handling precaching (`CACHE_NAME`), map tile caching (`TILE_CACHE`), and offline fetch strategies.
 - `manifest.json` — PWA web app manifest (`start_url: "./index.html"`, standalone display, 512×512 icon).
 - `icon.png` — 512×512 app icon, header badge, and completion medal centerpiece.
-- `shinjuku-1.mp3` – `shinjuku-5.mp3` — Pre-recorded MP3 narration for the `shinjuku-demo` walk.
+- `shinjuku-1.mp3` – `shinjuku-5.mp3` — Pre-recorded MP3 narration for the `shinjuku-demo` walk (precached in `sw.js`).
 - `banners/` — Local header/card imagery (`banners/header-map.jpg` is precached; keep relative paths).
 
 ---
@@ -55,9 +55,9 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
   - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed_v44`.
   - `IndexedDB`: `pocketlore_idb_v55` (object store `polaroids`) — Polaroid data URLs belong in IndexedDB, never in `localStorage`.
 - **Service Worker (`sw.js`):**
-  - `CACHE_NAME` and `TILE_CACHE` currently use version `v55`. Keep `TILE_CACHE` in `sw.js`, `TILE_CACHE_NAME` in `index.html`, and the UI version pill (`v55`) synchronized whenever bumping versions.
-  - Note: Changing `TILE_CACHE` deletes previously saved offline map tiles on SW activation; account for `pocketlore_offline_maps_v53` metadata if changing tile cache naming.
-  - Fetch strategies: Network-first for HTML navigations (with offline `./index.html` fallback), Cache-first for map tiles (Esri/Carto/OSM) and Google Fonts, Stale-While-Revalidate for static assets.
+  - `CACHE_NAME` is currently `pocketlore-v56` (keep aligned with the UI version pill and backup version in `index.html`).
+  - `TILE_CACHE` / `TILE_CACHE_NAME` is intentionally kept decoupled at `pocketlore-tiles-v55` so app shell updates do not wipe saved offline map tiles; `verifyTripTilesInCache()` reconciles `pocketlore_offline_maps_v53` against Cache Storage if tiles are cleared manually.
+  - Fetch strategies: Network-first for HTML navigations (`res.ok` only, with offline `./index.html` fallback), Cache-first with HTTP `Range` (`206 Partial Content`) support for `.mp3` audio, Cache-first for map tiles (Esri/Carto/OSM) and Google Fonts, Stale-While-Revalidate for static assets.
 - **Paths:** Always use relative paths (`./...` or `banners/...`) so the app works from a GitHub Pages repository subpath (e.g., `/pocketlore/`).
 
 ---
