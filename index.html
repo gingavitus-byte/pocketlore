@@ -2420,33 +2420,37 @@
       const rimStroke = item.unlocked ? "#8a5200" : "#aa9c7f";
       const textCol = item.unlocked ? "#fff8dc" : "#6b5b3e";
 
+      const safeUid = String(uid ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
+      const safeTopLabel = escapeHtml(topLabel);
+      const safeBotLabel = escapeHtml(botLabel);
+
       return `
         <svg width="96" height="96" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="goldRim-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="goldRim-${safeUid}" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#fff6c2"/>
               <stop offset="48%" stop-color="#eab12e"/>
               <stop offset="100%" stop-color="#965d00"/>
             </linearGradient>
-            <radialGradient id="innerBg-${uid}" cx="40%" cy="32%" r="68%">
+            <radialGradient id="innerBg-${safeUid}" cx="40%" cy="32%" r="68%">
               <stop offset="0%" stop-color="${bg1}"/>
               <stop offset="100%" stop-color="${bg2}"/>
             </radialGradient>
-            <clipPath id="innerClip-${uid}">
+            <clipPath id="innerClip-${safeUid}">
               <circle cx="60" cy="60" r="33"/>
             </clipPath>
-            <path id="topArc-${uid}" d="M 22,60 A 38,38 0 0,1 98,60" />
-            <path id="botArc-${uid}" d="M 20,63 A 40,40 0 0,0 100,63" />
+            <path id="topArc-${safeUid}" d="M 22,60 A 38,38 0 0,1 98,60" />
+            <path id="botArc-${safeUid}" d="M 20,63 A 40,40 0 0,0 100,63" />
           </defs>
           <path d="${SCALLOP_OUTER}" fill="${rimFill}" stroke="${rimStroke}" stroke-width="1.6"/>
-          <circle cx="60" cy="60" r="46" fill="url(#innerBg-${uid})" stroke="${item.unlocked ? '#fef08a' : '#b8aa8c'}" stroke-width="2"/>
+          <circle cx="60" cy="60" r="46" fill="url(#innerBg-${safeUid})" stroke="${item.unlocked ? '#fef08a' : '#b8aa8c'}" stroke-width="2"/>
           <circle cx="60" cy="60" r="33.5" fill="none" stroke="${accent}" stroke-width="1.25" stroke-dasharray="3 2" opacity="0.82"/>
           ${centerArt}
           <text font-size="8.1" font-weight="900" fill="${textCol}" letter-spacing="0.9">
-            <textPath href="#topArc-${uid}" startOffset="50%" text-anchor="middle">${topLabel}</textPath>
+            <textPath href="#topArc-${safeUid}" startOffset="50%" text-anchor="middle">${safeTopLabel}</textPath>
           </text>
           <text font-size="7.4" font-weight="800" fill="${textCol}" letter-spacing="0.6">
-            <textPath href="#botArc-${uid}" startOffset="50%" text-anchor="middle">${botLabel}</textPath>
+            <textPath href="#botArc-${safeUid}" startOffset="50%" text-anchor="middle">${safeBotLabel}</textPath>
           </text>
         </svg>
       `;
@@ -2464,10 +2468,20 @@
 
     const resolvedBannerCache = {};
 
+    function safeBannerUrl(rawUrl) {
+      if (typeof rawUrl !== "string") return "";
+      const s = rawUrl.trim();
+      if (!s || /['"()\\\r\n]/.test(s)) return "";
+      if (/^https:\/\//i.test(s)) return s;
+      if (/^(?:\.?\/)?[a-zA-Z0-9._/-]+$/.test(s) && !s.includes("..")) return s;
+      return "";
+    }
+
     function resolveBannerCandidates(trip) {
       const c = (trip.city || "").toLowerCase();
       const candidates = [];
-      if (trip.banner) candidates.push(trip.banner);
+      const customBanner = safeBannerUrl(trip.banner);
+      if (customBanner) candidates.push(customBanner);
       if (/(tokyo|shinjuku)/.test(c)) {
         candidates.push("banners/shinjuku.jpg", "banners/shinjuku.png", "banners/tokyo.jpg", "banners/tokyo.png", FALLBACK_BANNERS.tokyo);
       } else if (/(kyoto|osaka|kanazawa|japan)/.test(c)) {
@@ -2487,18 +2501,20 @@
     function applyBannerToElement(el, trip) {
       const key = trip.id;
       if (resolvedBannerCache[key]) {
-        el.style.backgroundImage = `url('${resolvedBannerCache[key]}')`;
+        const safeCached = safeBannerUrl(resolvedBannerCache[key]);
+        if (safeCached) el.style.backgroundImage = `url("${safeCached}")`;
         return;
       }
       const list = resolveBannerCandidates(trip);
       let idx = 0;
       function tryNext() {
         if (idx >= list.length) return;
-        const url = list[idx++];
+        const url = safeBannerUrl(list[idx++]);
+        if (!url) { tryNext(); return; }
         const probe = new Image();
         probe.onload = () => {
           resolvedBannerCache[key] = url;
-          el.style.backgroundImage = `url('${url}')`;
+          el.style.backgroundImage = `url("${url}")`;
         };
         probe.onerror = tryNext;
         probe.src = url;
@@ -3002,6 +3018,11 @@
         .replace(/'/g, "&#39;");
     }
 
+    function sanitizeId(raw, fallback) {
+      const cleaned = String(raw ?? "").trim().replace(/[^a-zA-Z0-9_-]/g, "-");
+      return cleaned || fallback;
+    }
+
     // --- IndexedDB Store for Trip Journal Polaroids (avoids 5MB localStorage ceiling) ---
     const IDB_NAME = "pocketlore_idb_v55";
     const IDB_STORE = "polaroids";
@@ -3214,7 +3235,8 @@
         const v = cityTrips.reduce((a, t) => a + t.stops.filter(s => s.visited).length, 0);
         const tot = cityTrips.reduce((a, t) => a + t.stops.length, 0);
         const icon = getCityEmoji(city);
-        html += `<button class="pill-btn ${selectedCity === city ? 'active' : ''}" onclick="setCityFilter('${city.replace(/'/g, "\\'")}')">${icon} ${city} (${v}/${tot})</button>`;
+        const safeCity = escapeHtml(city);
+        html += `<button class="pill-btn ${selectedCity === city ? 'active' : ''}" data-city="${safeCity}" onclick="setCityFilter(this.dataset.city)">${icon} ${safeCity} (${v}/${tot})</button>`;
       });
       bar.innerHTML = html;
     }
@@ -3229,7 +3251,7 @@
       const wrap = document.getElementById("cardsWrap");
       const filtered = selectedCity === "ALL" ? trips : trips.filter(t => t.city === selectedCity);
 
-      wrap.innerHTML = filtered.map(trip => {
+      wrap.innerHTML = filtered.map((trip, idx) => {
         const visitedCount = trip.stops.filter(s => s.visited).length;
         const total = trip.stops.length;
         const pct = total ? Math.round((visitedCount / total) * 100) : 0;
@@ -3242,11 +3264,14 @@
             ? "✓ Earned on foot"
             : `${visitedCount}/${total} visited`;
 
-        const medalUid = `cm-${trip.id.replace(/[^a-z0-9]/gi, "")}`;
+        const safeTripId = escapeHtml(trip.id);
+        const safeCity = escapeHtml(trip.city);
+        const safeTitle = escapeHtml(trip.title);
+        const medalUid = `cm-${idx}-${String(trip.id || "").replace(/[^a-z0-9]/gi, "")}`;
         const rightAction = isCompleted
           ? `
             <div class="completed-actions">
-              <button class="journal-card-btn" onclick="event.stopPropagation(); openJournalModal('${trip.id}', 'trip')">
+              <button class="journal-card-btn" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); openJournalModal(this.dataset.tripId, 'trip')">
                 📓 Journal
               </button>
               <div class="gold-medal" title="100% Completed on Foot" onclick="event.stopPropagation(); openStampAlbumModal();">
@@ -3283,17 +3308,17 @@
           : "";
 
         return `
-          <article class="walk-card ${cardThemeClass}" onclick="openWalk('${trip.id}')">
-            <div class="walk-card-bg" id="bg-${trip.id}"></div>
+          <article class="walk-card ${cardThemeClass}" data-trip-id="${safeTripId}" onclick="openWalk(this.dataset.tripId)">
+            <div class="walk-card-bg" id="bg-card-${idx}"></div>
             <div class="card-top">
-              <span class="city-tag">${getCityEmoji(trip.city)} ${trip.city}</span>
+              <span class="city-tag">${getCityEmoji(trip.city)} ${safeCity}</span>
               <div class="status-group">
                 <span class="status-pill">${statusBadge}</span>
-                <button class="menu-dots" onclick="event.stopPropagation(); openJournalModal('${trip.id}', 'trip')" title="Open Trip Journal">⋮</button>
+                <button class="menu-dots" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); openJournalModal(this.dataset.tripId, 'trip')" title="Open Trip Journal">⋮</button>
               </div>
             </div>
             <div class="card-mid">
-              <h2 class="card-title">${trip.title}</h2>
+              <h2 class="card-title">${safeTitle}</h2>
               <div class="card-meta">${total} stops · ${isCompleted ? 'Completed · Tap to revisit' : 'Tap to walk'}</div>
             </div>
             ${visitedCount > 0 ? `
@@ -3309,8 +3334,8 @@
         `;
       }).join("");
 
-      filtered.forEach(trip => {
-        const bgEl = document.getElementById(`bg-${trip.id}`);
+      filtered.forEach((trip, idx) => {
+        const bgEl = document.getElementById(`bg-card-${idx}`);
         if (bgEl) applyBannerToElement(bgEl, trip);
       });
     }
@@ -3360,8 +3385,8 @@
               <span class="medallion-num-badge">${num}</span>
               ${renderCollectibleStampSVG(st, `${stampAlbumPage}-${idx}`)}
             </div>
-            <div class="medallion-caption">${st.title}</div>
-            <div class="medallion-status-pill">${st.progressText}</div>
+            <div class="medallion-caption">${escapeHtml(st.title)}</div>
+            <div class="medallion-status-pill">${escapeHtml(st.progressText)}</div>
           </div>
         `;
       }).join("");
@@ -3612,7 +3637,7 @@
             <div class="mirror-polaroid" data-ref="${escapeHtml(ref)}" data-caption="${captionAttr}" onclick="openPolaroidLightbox(polaroidMemoryCache[this.dataset.ref] || this.dataset.ref, this.dataset.caption)">
               <img src="${escapeHtml(src)}" alt="${escapeHtml(stop.name)}" />
               <div class="polaroid-caption">${escapeHtml(stop.name)}</div>
-              <button class="remove-photo-btn" onclick="event.stopPropagation(); removeJournalPhoto('${safeStopId}', ${pIdx})" title="Remove snapshot">✕</button>
+              <button class="remove-photo-btn" data-stop-id="${safeStopId}" onclick="event.stopPropagation(); removeJournalPhoto(this.dataset.stopId, ${pIdx})" title="Remove snapshot">✕</button>
             </div>
           `;
         }).join("");
@@ -3630,18 +3655,19 @@
               class="journal-handwritten-input"
               rows="2"
               placeholder="Jot down a memory, coffee order, or street detail..."
-              onchange="updateJournalNote('${safeStopId}', this.value)"
+              data-stop-id="${safeStopId}"
+              onchange="updateJournalNote(this.dataset.stopId, this.value)"
             >${escapeHtml(meta.note || "")}</textarea>
             <div class="mirror-polaroid-board">
               ${polaroids}
               <div class="photo-action-col">
                 <label class="photo-stamp-btn camera-primary">
                   📸 Snap & Auto-Save
-                  <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleJournalPhotoUpload('${safeStopId}', event, true)" />
+                  <input type="file" accept="image/*" capture="environment" style="display:none;" data-stop-id="${safeStopId}" onchange="handleJournalPhotoUpload(this.dataset.stopId, event, true)" />
                 </label>
                 <label class="photo-stamp-btn">
                   🖼️ Pick from Gallery
-                  <input type="file" accept="image/*" style="display:none;" onchange="handleJournalPhotoUpload('${safeStopId}', event, false)" />
+                  <input type="file" accept="image/*" style="display:none;" data-stop-id="${safeStopId}" onchange="handleJournalPhotoUpload(this.dataset.stopId, event, false)" />
                 </label>
               </div>
             </div>
@@ -3883,8 +3909,8 @@
       const avgRating = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : "4.7";
 
       document.getElementById("walkHeroChips").innerHTML = `
-        <span class="hero-meta-chip city">${trip.city.toUpperCase()}</span>
-        <span class="hero-meta-chip">★ ${avgRating}</span>
+        <span class="hero-meta-chip city">${escapeHtml((trip.city || "").toUpperCase())}</span>
+        <span class="hero-meta-chip">★ ${escapeHtml(avgRating)}</span>
         <span class="hero-meta-chip">🕒 ${estKm} km · ${walkMinTotal} min</span>
       `;
       document.getElementById("walkHeroTitle").textContent = trip.title;
@@ -3904,11 +3930,11 @@
             <div class="overview-stop-left">
               <div class="overview-num-circle ${stop.visited ? 'visited' : ''}">${origNum}</div>
               <div>
-                <div class="overview-stop-name">${stop.name}${rating}</div>
+                <div class="overview-stop-name">${escapeHtml(stop.name)}${escapeHtml(rating)}</div>
                 <div class="overview-stop-meta">${subMeta}</div>
               </div>
             </div>
-            <span class="overview-cat-pill">${cat}</span>
+            <span class="overview-cat-pill">${escapeHtml(cat)}</span>
           </div>
         `;
       }).join("");
@@ -4126,7 +4152,7 @@
         return `
           <div class="drawer-stop-item ${idx === currentStopIdx ? 'active' : ''} ${stop.visited ? 'visited' : ''}" onclick="selectStop(${idx}); closeModal('stopsDrawerModal');">
             <div style="min-width:0;">
-              <strong>#${origNum} ${stop.name}</strong>
+              <strong>#${origNum} ${escapeHtml(stop.name)}</strong>
               <div style="font-size:11.5px;color:var(--muted);">${stop.visited ? '✓ Visited' : 'Tap to jump here'}</div>
             </div>
             <span style="font-size:13px;font-weight:800;color:var(--navy);">${idx === currentStopIdx ? '● Here' : '→'}</span>
@@ -4231,7 +4257,9 @@
       const origNum = trip.stops.findIndex(s => s.id === stop.id) + 1;
       const pct = Math.round(((currentStopIdx + 1) / ordered.length) * 100);
       const photoCount = (journalMeta[stop.id]?.photos || []).length;
-      const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}&travelmode=walking`;
+      const safeLat = encodeURIComponent(String(Number(stop.lat)));
+      const safeLng = encodeURIComponent(String(Number(stop.lng)));
+      const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${safeLat},${safeLng}&travelmode=walking`;
 
       const atPill = document.getElementById("mapAtPill");
       if (atPill) atPill.textContent = `At: ${stop.name}`;
@@ -4239,6 +4267,8 @@
       const nextBtn = document.getElementById("nextPinBtn");
       if (nextBtn) nextBtn.textContent = currentStopIdx < ordered.length - 1 ? "Next Pin →" : "✓ Final Pin";
 
+      const safeTripId = escapeHtml(trip.id);
+      const safeStopId = escapeHtml(stop.id);
       const container = document.getElementById("focusedStopContainer");
       container.innerHTML = `
         <div class="stop-progress-row">
@@ -4247,27 +4277,27 @@
         </div>
 
         <div class="stop-title-row">
-          <h2 class="stop-main-title">${stop.name}</h2>
+          <h2 class="stop-main-title">${escapeHtml(stop.name)}</h2>
           <span class="stop-arrived-tag">${stop.visited ? 'Arrived' : 'On Route'}</span>
         </div>
 
         <div class="stop-action-pills">
-          <button class="stop-action-pill" onclick="openJournalModal('${trip.id}', 'trip')">📝 Note</button>
+          <button class="stop-action-pill" data-trip-id="${safeTripId}" onclick="openJournalModal(this.dataset.tripId, 'trip')">📝 Note</button>
           <label class="stop-action-pill">
             📸 Snap${photoCount ? ` (${photoCount})` : ''}
-            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleJournalPhotoUpload('${stop.id}', event, true, true)" />
+            <input type="file" accept="image/*" capture="environment" style="display:none;" data-stop-id="${safeStopId}" onchange="handleJournalPhotoUpload(this.dataset.stopId, event, true, true)" />
           </label>
           <a class="stop-action-pill blue-pill" href="${dirUrl}" target="_blank" rel="noopener">🧭 Directions</a>
         </div>
 
         <div class="stop-summary-box">
           <div class="stop-badges-row">
-            <span class="stop-tag-chip">${String(origNum).padStart(2, '0')} ${stop.tag || trip.city}</span>
-            ${stop.rating ? `<span class="stop-tag-chip">★ ${stop.rating}</span>` : ''}
+            <span class="stop-tag-chip">${String(origNum).padStart(2, '0')} ${escapeHtml(stop.tag || trip.city)}</span>
+            ${stop.rating ? `<span class="stop-tag-chip">★ ${escapeHtml(stop.rating)}</span>` : ''}
           </div>
-          <p class="stop-summary-text">${stop.script}</p>
-          ${stop.menuHighlights ? `<div class="stop-menu-hl">Menu highlights: ${stop.menuHighlights}</div>` : ''}
-          ${stop.hydrationNote ? `<div class="hydration-chip">💧 <strong>Hydration Tip:</strong> ${stop.hydrationNote}</div>` : ''}
+          <p class="stop-summary-text">${escapeHtml(stop.script)}</p>
+          ${stop.menuHighlights ? `<div class="stop-menu-hl">Menu highlights: ${escapeHtml(stop.menuHighlights)}</div>` : ''}
+          ${stop.hydrationNote ? `<div class="hydration-chip">💧 <strong>Hydration Tip:</strong> ${escapeHtml(stop.hydrationNote)}</div>` : ''}
         </div>
 
         <div class="lens-tabs-grid">
@@ -4278,7 +4308,7 @@
           <button class="lens-tab-btn ${activeLens === 'food' ? 'active' : ''}" onclick="setActiveLens('food')"><span class="lens-ico">🍴</span>Food</button>
         </div>
 
-        <div class="lens-content-box">${getLensText(stop, activeLens)}</div>
+        <div class="lens-content-box">${escapeHtml(getLensText(stop, activeLens))}</div>
       `;
     }
 
@@ -5112,9 +5142,9 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         if (!parsed.title || !Array.isArray(parsed.stops) || !parsed.stops.length) {
           throw new Error("Pack needs a title and at least one stop.");
         }
-        parsed.id = (parsed.id || `trip-${Date.now()}`).toString().trim().replace(/[^a-zA-Z0-9_-]/g, "-");
+        parsed.id = sanitizeId(parsed.id, `trip-${Date.now()}`);
         parsed.city = (parsed.city || "Custom Walk").toString().trim();
-        parsed.banner = parsed.banner || "";
+        parsed.banner = safeBannerUrl(parsed.banner);
         if (parsed.stamp && typeof parsed.stamp === "object") {
           parsed.stamp = {
             mascot: (parsed.stamp.mascot || "").toString().trim().toLowerCase(),
@@ -5134,7 +5164,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             throw new Error(`Stop #${idx + 1} (${s.name || "Unnamed"}) has invalid GPS coordinates.`);
           }
           return {
-            id: s.id || `${parsed.id}-s${idx + 1}`,
+            id: sanitizeId(s.id, `${parsed.id}-s${idx + 1}`),
             name: (s.name || `Stop ${idx + 1}`).toString().trim(),
             tag: s.tag || "",
             rating: s.rating || "",
@@ -5159,7 +5189,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         if (existingIdx !== -1) {
           const prev = trips[existingIdx];
           parsed.stops = parsed.stops.map((st, idx) => {
-            const oldMatch = prev.stops.find(o => o.id === st.id) || prev.stops[idx];
+            const oldMatch = prev.stops.find(o => o.id === st.id || sanitizeId(o.id, "") === st.id) || prev.stops[idx];
             return oldMatch && oldMatch.visited
               ? { ...st, visited: true, visitedDate: oldMatch.visitedDate || st.visitedDate }
               : st;
@@ -5382,20 +5412,31 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         try {
           const data = JSON.parse(e.target.result || "{}");
           if (!Array.isArray(data.trips)) throw new Error("Invalid backup file");
-          trips = data.trips;
+          const stopIdRemap = {};
+          trips = data.trips.map((t, tIdx) => {
+            const cleanTripId = sanitizeId(t && t.id, `trip-${Date.now()}-${tIdx}`);
+            const cleanStops = Array.isArray(t && t.stops) ? t.stops.map((s, sIdx) => {
+              const rawStopId = s && s.id;
+              const cleanStopId = sanitizeId(rawStopId, `${cleanTripId}-s${sIdx + 1}`);
+              if (rawStopId && rawStopId !== cleanStopId) stopIdRemap[rawStopId] = cleanStopId;
+              return { ...s, id: cleanStopId };
+            }) : [];
+            return { ...t, id: cleanTripId, banner: safeBannerUrl(t && t.banner), stops: cleanStops };
+          });
           const restoredJournal = {};
           const rawJ = data.journalMeta || {};
-          for (const stopId of Object.keys(rawJ)) {
-            const m = rawJ[stopId] || {};
+          for (const rawKey of Object.keys(rawJ)) {
+            const targetStopId = stopIdRemap[rawKey] || sanitizeId(rawKey, rawKey);
+            const m = rawJ[rawKey] || {};
             const refs = [];
             for (const p of (m.photos || [])) {
               if (typeof p === "string" && p.startsWith("data:")) {
-                refs.push(await savePolaroidToIdb(stopId, p));
+                refs.push(await savePolaroidToIdb(targetStopId, p));
               } else if (typeof p === "string") {
                 refs.push(p);
               }
             }
-            restoredJournal[stopId] = { note: m.note || "", photos: refs };
+            restoredJournal[targetStopId] = { note: m.note || "", photos: refs };
           }
           journalMeta = restoredJournal;
           if (typeof data.cumulativeMeters === "number") {
