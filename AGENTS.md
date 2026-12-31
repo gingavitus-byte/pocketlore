@@ -13,7 +13,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 
 ## Repository Map
 
-- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v58`).
+- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v59`).
 - `sw.js` — Service Worker handling precaching (`CACHE_NAME`), map tile caching (`TILE_CACHE`), on-demand MP3 caching (`AUDIO_CACHE`), and offline fetch strategies.
 - `manifest.json` — PWA web app manifest (`start_url: "./index.html"`, standalone display, 512×512 icon).
 - `icon.png` — 512×512 app icon, header badge, and completion medal centerpiece.
@@ -29,7 +29,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 - **Active Walk (`#walkView`):**
   - *Overview / Pack Setup (`#walkOverviewStage`):* Hero banner with estimated distance/duration, 5 interest lens toggles (spoken order), vertical stop timeline, and launchpad (`Start Guided GPS`, `Wander Mode`, `Demo Mode`, `Reset Pins`, `Save Map Offline`).
   - *Live Stage (`#walkLiveStage`):* Leaflet `1.9.4` map (Esri World Street Map tiles), numbered pins, dashed polyline, `Stops` drawer (with Reverse Route), focused stop card with 5 lenses (`tips`, `photo`, `history`, `funFact`, `food`), and fixed bottom audio bar.
-  - *Battery & Field Utilities:* Two-gear GPS (Eco Cruise >220m, High-Accuracy Approach ≤160m), 45m proximity auto-trigger, Screen Wake Lock with 10-minute stationary auto-sleep, OLED Pocket Mode (`#oledPocketOverlay`), and 10,000-step (~7.5 km) hydration toast + Web Audio chime.
+  - *Battery & Field Utilities:* Three-gear adaptive GPS (Far Eco Poll >600m, Eco Cruise ≤500m, High-Accuracy Approach ≤160m), 45m proximity auto-trigger, Screen Wake Lock with 10-minute stationary auto-sleep, OLED Pocket Mode (`#oledPocketOverlay`), and 10,000-step (~7.5 km) hydration toast + Web Audio chime.
 - **Audio Engine:** Plays stop MP3 (`stop.audio`) first; falls back to `window.speechSynthesis` TTS using `buildDirectionalAudioScript()` (respects reversed routes and enabled interest toggles).
 
 ### Core Pillars to Preserve
@@ -52,10 +52,10 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 ## Persistence & Offline Caching Conventions
 
 - **Storage Keys (do not break backwards compatibility):**
-  - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed_v44`.
+  - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed_v44`, `pocketlore_install_dismissed_v59`.
   - `IndexedDB`: `pocketlore_idb_v55` (object store `polaroids`) — Polaroid data URLs belong in IndexedDB, never in `localStorage`.
 - **Service Worker (`sw.js`):**
-  - `CACHE_NAME` is currently `pocketlore-v58` (keep aligned with the UI version pill and backup version in `index.html`).
+  - `CACHE_NAME` is currently `pocketlore-v59` (keep aligned with the UI version pill and backup version in `index.html`).
   - `TILE_CACHE` (`pocketlore-tiles-v55`) and `AUDIO_CACHE` (`pocketlore-audio-v1`) are intentionally decoupled from `CACHE_NAME` so app shell updates do not wipe saved offline map tiles or cached MP3s; `verifyTripTilesInCache()` reconciles `pocketlore_offline_maps_v53` against Cache Storage if tiles are cleared manually.
   - Fetch strategies: Network-first for HTML navigations (`res.ok` only, with offline `./index.html` fallback), Cache-first on-demand into `AUDIO_CACHE` with HTTP `Range` (`206 Partial Content`) support for `.mp3` audio, Cache-first for map tiles (Esri/Carto/OSM) and Google Fonts, Stale-While-Revalidate for static assets.
 - **Paths:** Always use relative paths (`./...` or `banners/...`) so the app works from a GitHub Pages repository subpath (e.g., `/pocketlore/`).

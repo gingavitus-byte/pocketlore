@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketlore-v58';
+const CACHE_NAME = 'pocketlore-v59';
 // Kept decoupled from CACHE_NAME so app shell updates do not wipe saved offline map tiles or cached MP3s
 const TILE_CACHE = 'pocketlore-tiles-v55';
 const AUDIO_CACHE = 'pocketlore-audio-v1';

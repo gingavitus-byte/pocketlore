@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#fdfaf4" />
+  <meta name="description" content="PocketLore — Offline-first GPS audio walking tours with local stories, collectible stamps, and a Polaroid trip journal." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PocketLore — Your walk, your lore." />
+  <meta property="og:description" content="Self-guided, offline-first GPS audio walking tours with collectible stamps, Polaroid trip journals, and shareable Magic Link trip packs." />
+  <meta property="og:url" content="https://gingavitus-byte.github.io/pocketlore/" />
+  <meta property="og:image" content="https://gingavitus-byte.github.io/pocketlore/banners/header-map.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PocketLore — Your walk, your lore." />
+  <meta name="twitter:description" content="Self-guided, offline-first GPS audio walking tours with collectible stamps, Polaroid trip journals, and shareable Magic Link trip packs." />
+  <meta name="twitter:image" content="https://gingavitus-byte.github.io/pocketlore/banners/header-map.jpg" />
   <title>PocketLore — Your walk, your lore.</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
@@ -219,6 +229,27 @@
       padding: 0;
       flex-shrink: 0;
     }
+    .install-nudge {
+      background: #f3f7fb;
+      border-color: #cbd9e8;
+      color: var(--navy);
+    }
+    .install-nudge-text {
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .walk-gps-tip {
+      display: none;
+      padding: 6px 12px;
+      background: #fdf8e7;
+      border-bottom: 1px solid #eadbb6;
+      color: #5c4314;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .walk-gps-tip.show { display: block; }
     .cards-wrap {
       padding: 10px 14px;
       display: flex;
@@ -1773,8 +1804,9 @@
       <h3 id="stampInspectTitle" class="stamp-inspect-title"></h3>
       <p id="stampInspectMeta" class="stamp-inspect-meta"></p>
       <div id="stampInspectHint" class="stamp-inspect-hint"></div>
-      <div class="lightbox-actions">
+      <div class="lightbox-actions" style="flex-wrap:wrap;">
         <button id="saveStampCardBtn" class="pill-btn stamp-pill" onclick="downloadStampCard()">⬇ Save Stamp Card</button>
+        <button id="shareStampCardBtn" class="pill-btn journal-pill" onclick="shareCurrentStamp()">📤 Share</button>
         <button class="pill-btn" onclick="document.getElementById('stampInspectModal').classList.remove('open')">Close</button>
       </div>
     </div>
@@ -1821,6 +1853,13 @@
     <button class="welcome-nudge-x" onclick="dismissWelcomeNudge()" aria-label="Dismiss">✕</button>
   </div>
 
+  <!-- Frictionless PWA Install Nudge (Android beforeinstallprompt / iOS Safari 2-step hint; hidden in standalone) -->
+  <div id="installNudge" class="welcome-nudge install-nudge" style="display:none;">
+    <span id="installNudgeText" class="install-nudge-text">📲 <strong>Install PocketLore</strong> for offline walks &amp; lock-screen controls.</span>
+    <button id="installNudgeBtn" class="welcome-nudge-btn" onclick="triggerPwaInstall()" style="display:none;">Install</button>
+    <button class="welcome-nudge-x" onclick="dismissInstallNudge()" aria-label="Dismiss install prompt">✕</button>
+  </div>
+
   <!-- Trip Cards -->
   <main id="cardsWrap" class="cards-wrap"></main>
 
@@ -1861,7 +1900,7 @@
 
       <div class="launchpad-card">
         <div class="launchpad-note">
-          ☀️ Keep screen open for hands-free GPS triggers (Wake Lock stays on) · Lore &amp; audio work offline.
+          ☀️ Keep screen awake for auto-triggers, or tap any pin manually · Lore &amp; audio work offline.
         </div>
         <div class="launchpad-grid">
           <button class="launch-btn guided" onclick="launchWalkStage('guided')">
@@ -1890,6 +1929,7 @@
 
     <!-- LIVE MAP & FOCUSED SINGLE-STOP STAGE -->
     <div id="walkLiveStage" class="walk-live-stage">
+      <div id="walkGpsTip" class="walk-gps-tip">☀️ Keep screen awake for auto-triggers, or tap any pin manually.</div>
       <div class="walk-map-wrap">
         <div id="walkMap"></div>
         <div id="mapAtPill" class="map-at-pill">At: Starting point</div>
@@ -1988,6 +2028,9 @@
         <span id="stampPageIndicator" style="font-size:12px;font-weight:800;color:#5c4314;">Page 1</span>
         <button class="pill-btn" id="nextStampPageBtn" onclick="changeStampPage(1)">Next Page →</button>
       </div>
+      <div style="display:flex;justify-content:center;margin-top:10px;">
+        <button class="pill-btn stamp-pill" onclick="shareStampBook()">📤 Share Stamp Book</button>
+      </div>
     </div>
   </div>
 
@@ -2078,10 +2121,10 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v58</span>
+        <span class="version-pill" style="margin-left:0;">v59</span>
       </div>
       <div class="import-tools-row">
-        <button class="import-util-btn" onclick="exportFullBackup()">💾 Export Backup</button>
+        <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
         <label class="import-util-btn">
           📥 Restore Backup
           <input type="file" accept=".json,application/json" style="display:none;" onchange="restoreFullBackup(event)" />
@@ -3115,6 +3158,34 @@
       document.getElementById("appToast").classList.remove("show");
     }
 
+    function triggerHaptic(pattern) {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
+    async function nativeShareOrCopy({ title, text, url, copiedTitle = "Copied to Clipboard", copiedMsg = "Ready to paste and share." }) {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title, text, url });
+          return "shared";
+        } catch (err) {
+          if (err && err.name === "AbortError") return "cancelled";
+          // Fall through to clipboard fallback on unsupported/failed native share
+        }
+      }
+      const fallbackText = url ? (text ? `${text}\n${url}` : url) : (text || title || "");
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(fallbackText);
+          showAppToast("🔗", copiedTitle, copiedMsg);
+          return "copied";
+        } catch (e) {}
+      }
+      showAppToast("⚠️", "Share Unavailable", "Copy the link from your browser address bar to share.");
+      return "failed";
+    }
+
     function playZeldaSecretChime() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -3461,16 +3532,19 @@
       document.getElementById("stampInspectMeta").textContent = `${st.city.toUpperCase()} · Stamp #${currentInspectedStamp.num} · ${st.date}`;
       const hintEl = document.getElementById("stampInspectHint");
       const saveBtn = document.getElementById("saveStampCardBtn");
+      const shareBtn = document.getElementById("shareStampCardBtn");
       if (st.unlocked) {
         hintEl.textContent = st.type === "mystery"
           ? "✨ Secret pin discovered on foot! Save this collectible stamp card to your photos."
           : "🏅 Earned on foot. Save this collectible stamp card as a keepsake.";
         saveBtn.style.display = "inline-flex";
+        if (shareBtn) shareBtn.style.display = "inline-flex";
       } else {
         hintEl.textContent = st.type === "mystery"
           ? `🔒 Hidden along the ${st.city} route—walk the stops on foot to hear the secret chime and unlock it.`
           : `🔒 Progress: ${st.progressText}. Finish every stop on foot to ink this medallion.`;
         saveBtn.style.display = "none";
+        if (shareBtn) shareBtn.style.display = "none";
       }
       document.getElementById("stampInspectModal").classList.add("open");
     }
@@ -3480,6 +3554,40 @@
       const svgEl = document.querySelector("#stampInspectSvg svg");
       if (!svgEl) return;
       exportStampSvgToPng(svgEl, currentInspectedStamp);
+    }
+
+    function shareStampBook() {
+      const items = buildStampItems();
+      const unlocked = items.filter(s => s.unlocked);
+      const walkUnlocked = unlocked.filter(s => s.type === "walk").length;
+      const secretUnlocked = unlocked.filter(s => s.type === "mystery").length;
+      const cities = Array.from(new Set(unlocked.map(s => s.city).filter(Boolean)));
+      const cityList = cities.length ? ` across ${cities.join(", ")}` : "";
+      const summary = unlocked.length
+        ? `My PocketLore Stamp Book: ${unlocked.length}/${items.length} stamps earned on foot (${walkUnlocked} walk, ${secretUnlocked} secret)${cityList}.`
+        : `Exploring offline GPS audio walking tours on PocketLore — earn collectible stamps on foot.`;
+      const appUrl = `${location.origin}${location.pathname}`;
+      return nativeShareOrCopy({
+        title: "PocketLore Stamp Book",
+        text: summary,
+        url: appUrl,
+        copiedTitle: "Stamp Book Summary Copied",
+        copiedMsg: "Copied your Stamp Book stats & PocketLore link to paste anywhere."
+      });
+    }
+
+    function shareCurrentStamp() {
+      if (!currentInspectedStamp || !currentInspectedStamp.unlocked) return;
+      const st = currentInspectedStamp;
+      const appUrl = `${location.origin}${location.pathname}`;
+      const label = st.type === "mystery" ? "Secret stamp" : "Walk stamp";
+      return nativeShareOrCopy({
+        title: `${st.title} — PocketLore Stamp`,
+        text: `Earned my "${st.title}" ${label} in ${st.city} on foot with PocketLore (${st.date || "Earned on foot"}).`,
+        url: appUrl,
+        copiedTitle: "Stamp Share Copied",
+        copiedMsg: "Copied your stamp highlight & PocketLore link to clipboard."
+      });
     }
 
     (function enableAlbumSwipe() {
@@ -4077,7 +4185,7 @@
       const stop = ordered[currentStopIdx];
       const gearLabel = walkMode === "demo"
         ? "DEMO MODE"
-        : (gpsHighAccuracy ? "GPS APPROACH (HIGH)" : "GPS CRUISE (ECO)");
+        : (gpsGear === "far" ? "GPS FAR (ECO)" : (gpsHighAccuracy ? "GPS APPROACH (HIGH)" : "GPS CRUISE (ECO)"));
       const awakeLabel = wakeLockSentinel ? "AWAKE ON" : (wakeLockPausedForIdle ? "IDLE SLEEP" : "SLEEP NORMAL");
       document.getElementById("oledStatusLine").textContent = `OLED POCKET MODE · ${gearLabel} · ${awakeLabel}`;
       document.getElementById("oledStopKicker").textContent = ordered.length ? `Stop ${currentStopIdx + 1} of ${ordered.length}` : "PocketLore";
@@ -4477,6 +4585,8 @@
 
         if (justCompletedWalk) trip.completedDate = todayStr;
         if (justFoundMystery || justCompletedWalk) playZeldaSecretChime();
+        if (justCompletedWalk) triggerHaptic([40, 50, 40, 50, 90]);
+        else if (justFoundMystery) triggerHaptic([30, 50, 30, 50, 60]);
 
         saveState();
         renderWalkStops();
@@ -4919,6 +5029,9 @@
     let gpsErrorShown = false;
     let gpsWatchId = null;
     let gpsHighAccuracy = null;
+    let gpsGear = null; // "approach" | "cruise" | "far"
+    let gpsFarTimer = null;
+    const GPS_FAR_POLL_MS = 30000;
     let unsavedMeters = 0;
 
     function flushDistanceToStorage() {
@@ -4934,31 +5047,64 @@
       if (gpsWatchId !== null && "geolocation" in navigator) {
         navigator.geolocation.clearWatch(gpsWatchId);
       }
+      if (gpsFarTimer !== null) {
+        clearInterval(gpsFarTimer);
+        gpsFarTimer = null;
+      }
       gpsWatchId = null;
       gpsHighAccuracy = null;
+      gpsGear = null;
       flushDistanceToStorage();
     }
 
-    function startGpsTracking(highAcc = false) {
+    function handleGpsError(err) {
+      if (err && err.code === 1 && !gpsErrorShown && walkStage === "live" && walkMode !== "demo") {
+        gpsErrorShown = true;
+        showAppToast("📡", "GPS Permission Needed", "Enable Location access in your browser settings for Guided & Wander auto-triggers.", 8000);
+      }
+    }
+
+    function startGpsTracking(highAccOrGear = false) {
       if (!("geolocation" in navigator)) return;
-      if (gpsWatchId !== null && gpsHighAccuracy === highAcc) return;
+      const targetGear = typeof highAccOrGear === "string"
+        ? highAccOrGear
+        : (highAccOrGear ? "approach" : "cruise");
+      if (gpsGear === targetGear && (gpsWatchId !== null || gpsFarTimer !== null)) return;
       if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
       }
-      gpsHighAccuracy = highAcc;
-      gpsWatchId = navigator.geolocation.watchPosition(
-        handleGpsPosition,
-        err => {
-          if (err && err.code === 1 && !gpsErrorShown && walkStage === "live" && walkMode !== "demo") {
-            gpsErrorShown = true;
-            showAppToast("📡", "GPS Permission Needed", "Enable Location access in your browser settings for Guided & Wander auto-triggers.", 8000);
+      if (gpsFarTimer !== null) {
+        clearInterval(gpsFarTimer);
+        gpsFarTimer = null;
+      }
+      gpsGear = targetGear;
+      gpsHighAccuracy = (targetGear === "approach");
+
+      if (targetGear === "far") {
+        // Adaptive low-power polling when far (>600m) from the nearest unvisited pin
+        gpsFarTimer = setInterval(() => {
+          if (walkStage !== "live" || walkMode === "demo" || gpsGear !== "far") {
+            if (gpsFarTimer !== null) { clearInterval(gpsFarTimer); gpsFarTimer = null; }
+            return;
           }
-        },
-        highAcc
-          ? { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
-          : { enableHighAccuracy: false, maximumAge: 20000, timeout: 20000 }
-      );
+          if (typeof navigator.geolocation.getCurrentPosition === "function") {
+            navigator.geolocation.getCurrentPosition(
+              handleGpsPosition,
+              handleGpsError,
+              { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 }
+            );
+          }
+        }, GPS_FAR_POLL_MS);
+      } else {
+        gpsWatchId = navigator.geolocation.watchPosition(
+          handleGpsPosition,
+          handleGpsError,
+          gpsHighAccuracy
+            ? { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+            : { enableHighAccuracy: false, maximumAge: 20000, timeout: 20000 }
+        );
+      }
       updateOledPocketHud();
     }
 
@@ -4974,7 +5120,7 @@
         markWalkActivity();
       }
 
-      // Evaluate nearest unvisited pin for Two-Gear GPS switching (even on coarse Cruise fixes)
+      // Evaluate nearest unvisited pin for Adaptive 3-Gear GPS switching (Approach / Cruise / Far Eco Poll)
       const trip = activeTripId ? trips.find(t => t.id === activeTripId) : null;
       let nearestUnvisitedDist = Infinity;
       let ordered = [];
@@ -4988,10 +5134,12 @@
         });
 
         const accBuffer = accuracy ? Math.min(accuracy, 100) : 0;
-        if (!gpsHighAccuracy && (nearestUnvisitedDist - accBuffer) <= 160) {
-          startGpsTracking(true); // Shift UP to Approach Gear (High Accuracy)
-        } else if (gpsHighAccuracy && nearestUnvisitedDist > 220) {
-          startGpsTracking(false); // Shift DOWN to Cruise Gear (Eco Battery)
+        if ((nearestUnvisitedDist - accBuffer) <= 160) {
+          if (gpsGear !== "approach") startGpsTracking("approach"); // Shift UP to Approach Gear (High Accuracy)
+        } else if (nearestUnvisitedDist > 600) {
+          if (gpsGear !== "far") startGpsTracking("far"); // Shift DOWN to Far Eco Poll (30s coarse interval)
+        } else if ((gpsGear === "approach" && nearestUnvisitedDist > 220) || (gpsGear === "far" && nearestUnvisitedDist <= 500)) {
+          startGpsTracking("cruise"); // Mid-range Cruise Gear (Low-Accuracy Watch)
         }
       }
 
@@ -5037,6 +5185,7 @@
             const dist = haversineMeters(latitude, longitude, st.lat, st.lng);
             if (dist <= 45 && (walkMode === "wander" || idx === currentStopIdx)) {
               currentStopIdx = idx;
+              triggerHaptic([35, 40, 35]);
               renderWalkStops();
               initWalkMap(trip);
               playStopAudio(trip.id, st.id, idx);
@@ -5305,6 +5454,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           btn.classList.add("guided");
         }
       }
+      document.getElementById("walkGpsTip")?.classList.toggle("show", mode !== "demo");
       if (!silent) {
         if (mode === "wander") {
           showAppToast("🚶", "Wander Mode Active", "Walk freely in any order — nearby stops trigger automatically when you pass within 45m.");
@@ -5358,12 +5508,13 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         const jsonStr = JSON.stringify(cleanTrip);
         const packed = await compressPackPayload(jsonStr);
         const url = `${location.origin}${location.pathname}#${packed.key}=${packed.value}`;
-        if (navigator.share) {
-          navigator.share({ title: trip.title, text: `Walk "${trip.title}" on PocketLore`, url }).catch(() => {});
-        } else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(url);
-          showAppToast("🔗", "Magic Link Copied", "Compressed link copied — opening it imports the walk automatically.");
-        }
+        await nativeShareOrCopy({
+          title: trip.title,
+          text: `Walk "${trip.title}" on PocketLore`,
+          url,
+          copiedTitle: "Magic Link Copied",
+          copiedMsg: "Compressed link copied — opening it imports the walk automatically."
+        });
       } catch (e) {
         showAppToast("⚠️", "Share Error", "Could not generate Magic Link for this walk.");
       }
@@ -5466,7 +5617,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v58",
+          version: "v59",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,
@@ -5491,17 +5642,35 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       reader.onload = async e => {
         try {
           const data = JSON.parse(e.target.result || "{}");
-          if (!Array.isArray(data.trips)) throw new Error("Invalid backup file");
+          if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.trips) || !data.trips.length) {
+            throw new Error("Invalid backup file");
+          }
+          if (data.journalMeta !== undefined && (typeof data.journalMeta !== "object" || data.journalMeta === null || Array.isArray(data.journalMeta))) {
+            throw new Error("Invalid journal section in backup file");
+          }
           const stopIdRemap = {};
           const restoredTrips = data.trips.map((t, tIdx) => {
-            const cleanTripId = sanitizeId(t && t.id, `trip-${Date.now()}-${tIdx}`);
-            const cleanStops = Array.isArray(t && t.stops) ? t.stops.map((s, sIdx) => {
-              const rawStopId = s && s.id;
+            if (!t || typeof t !== "object" || Array.isArray(t) || !String(t.title || "").trim() || !Array.isArray(t.stops) || !t.stops.length) {
+              throw new Error(`Backup walk #${tIdx + 1} is invalid`);
+            }
+            const cleanTripId = sanitizeId(t.id, `trip-${Date.now()}-${tIdx}`);
+            const cleanStops = t.stops.map((s, sIdx) => {
+              if (!s || typeof s !== "object" || Array.isArray(s)) {
+                throw new Error(`Backup stop #${sIdx + 1} is malformed`);
+              }
+              const badLat = s.lat === null || s.lat === undefined || typeof s.lat === "boolean" || (typeof s.lat === "string" && s.lat.trim() === "");
+              const badLng = s.lng === null || s.lng === undefined || typeof s.lng === "boolean" || (typeof s.lng === "string" && s.lng.trim() === "");
+              const lat = badLat ? NaN : Number(s.lat);
+              const lng = badLng ? NaN : Number(s.lng);
+              if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                throw new Error(`Backup stop #${sIdx + 1} has invalid GPS coordinates`);
+              }
+              const rawStopId = s.id;
               const cleanStopId = sanitizeId(rawStopId, `${cleanTripId}-s${sIdx + 1}`);
               if (rawStopId && rawStopId !== cleanStopId) stopIdRemap[rawStopId] = cleanStopId;
-              return { ...s, id: cleanStopId };
-            }) : [];
-            return { ...t, id: cleanTripId, banner: safeBannerUrl(t && t.banner), stops: cleanStops };
+              return { ...s, id: cleanStopId, lat, lng };
+            });
+            return { ...t, id: cleanTripId, title: String(t.title).trim(), banner: safeBannerUrl(t.banner), stops: cleanStops };
           });
           const restoredJournal = {};
           const rawJ = data.journalMeta || {};
@@ -5510,7 +5679,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             const targetStopId = stopIdRemap[rawKey] || sanitizeId(rawKey, rawKey);
             const m = rawJ[rawKey] || {};
             const refs = [];
-            for (const p of (m.photos || [])) {
+            for (const p of (Array.isArray(m.photos) ? m.photos : [])) {
               if (typeof p === "string" && p.startsWith("data:")) {
                 try {
                   refs.push(await savePolaroidToIdb(targetStopId, p));
@@ -5521,11 +5690,11 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
                 refs.push(p);
               }
             }
-            restoredJournal[targetStopId] = { note: m.note || "", photos: refs };
+            restoredJournal[targetStopId] = { note: typeof m.note === "string" ? m.note : "", photos: refs };
           }
           trips = restoredTrips;
           journalMeta = restoredJournal;
-          if (typeof data.cumulativeMeters === "number") {
+          if (typeof data.cumulativeMeters === "number" && Number.isFinite(data.cumulativeMeters) && data.cumulativeMeters >= 0) {
             cumulativeMeters = data.cumulativeMeters;
             lastHydrationBucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
             try { localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters))); } catch (err) {}
@@ -5542,7 +5711,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             }
           }
         } catch (err) {
-          showAppToast("⚠️", "Restore Failed", "That JSON file isn't a valid PocketLore backup.");
+          showAppToast("⚠️", "Restore Failed", "That JSON file isn't a valid PocketLore backup — your existing data was left untouched.");
         }
       };
       reader.readAsText(file);
@@ -5599,6 +5768,76 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       const el = document.getElementById("welcomeNudge");
       if (!el) return;
       if (!localStorage.getItem(WELCOME_KEY)) el.style.display = "flex";
+    })();
+
+    const INSTALL_NUDGE_KEY = "pocketlore_install_dismissed_v59";
+    let deferredInstallPrompt = null;
+
+    function isRunningStandalone() {
+      try {
+        if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      } catch (e) {}
+      return navigator.standalone === true;
+    }
+
+    function isIosSafariBrowser() {
+      const ua = navigator.userAgent || "";
+      const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios|opios|duckduckgo/i.test(ua);
+      return isIos && isSafari;
+    }
+
+    function dismissInstallNudge() {
+      try { localStorage.setItem(INSTALL_NUDGE_KEY, "1"); } catch (e) {}
+      const el = document.getElementById("installNudge");
+      if (el) el.style.display = "none";
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          dismissInstallNudge();
+          showAppToast("📲", "Installing PocketLore", "Added to your Home Screen for full offline walks.");
+        }
+      } catch (e) {}
+    }
+
+    (function initInstallNudge() {
+      if (isRunningStandalone()) return;
+      let dismissed = false;
+      try { dismissed = Boolean(localStorage.getItem(INSTALL_NUDGE_KEY)); } catch (e) {}
+      if (dismissed) return;
+
+      const bar = document.getElementById("installNudge");
+      const textEl = document.getElementById("installNudgeText");
+      const btnEl = document.getElementById("installNudgeBtn");
+      if (!bar || !textEl || !btnEl) return;
+
+      window.addEventListener("beforeinstallprompt", e => {
+        if (isRunningStandalone()) return;
+        try { if (localStorage.getItem(INSTALL_NUDGE_KEY)) return; } catch (err) {}
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        textEl.innerHTML = "📲 <strong>Install PocketLore</strong> for offline walks &amp; lock-screen audio.";
+        btnEl.style.display = "inline-block";
+        bar.style.display = "flex";
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        dismissInstallNudge();
+      });
+
+      if (isIosSafariBrowser()) {
+        textEl.innerHTML = "📲 <strong>Add to Home Screen:</strong> tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.";
+        btnEl.style.display = "none";
+        bar.style.display = "flex";
+      }
     })();
 
     renderFilterBar();
