@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#fdfaf4" />
   <title>PocketLore — Your walk, your lore.</title>
   <link rel="manifest" href="manifest.json" />
@@ -38,14 +38,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      padding-bottom: 84px;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Header Banner (Clean Left Wording + Unobstructed Right Map) */
     .hero {
       position: relative;
       background: #fcf8ee;
-      padding: 14px 16px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
       min-height: 108px;
       border-bottom: 1px solid var(--border);
       overflow: hidden;
@@ -433,7 +433,7 @@
       background: rgba(250, 247, 240, 0.96);
       backdrop-filter: blur(8px);
       border-top: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
@@ -457,7 +457,7 @@
     /* Non-Intrusive Toast Banner (Hydration + Photo Save Feedback) */
     .app-toast {
       position: fixed;
-      top: 14px;
+      top: calc(14px + env(safe-area-inset-top, 0px));
       left: 14px;
       right: 14px;
       background: #16222f;
@@ -516,9 +516,11 @@
       width: 100%;
       max-width: 540px;
       max-height: 90vh;
+      max-height: 90dvh;
       border-radius: 22px 22px 0 0;
-      padding: 18px 16px 26px;
+      padding: 18px 16px calc(26px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
+      overscroll-behavior: contain;
       box-shadow: 0 -8px 30px rgba(0,0,0,0.24);
       border-top: 3px solid #d4c4a3;
     }
@@ -641,15 +643,22 @@
       align-items: center;
       text-align: center;
       padding: 4px 2px;
+      min-width: 0;
     }
     .medallion-svg-wrap {
       position: relative;
-      width: 96px;
-      height: 96px;
+      width: min(96px, 100%);
+      aspect-ratio: 1 / 1;
+      height: auto;
       display: flex;
       align-items: center;
       justify-content: center;
       filter: drop-shadow(0 4px 8px rgba(45, 30, 10, 0.22));
+    }
+    .medallion-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     .medallion-slot.locked .medallion-svg-wrap {
       filter: drop-shadow(0 2px 4px rgba(45, 30, 10, 0.1));
@@ -1075,10 +1084,11 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 10px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
       background: #faf7f0;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+      max-width: 100%;
     }
     .walk-exit-btn {
       border: 1.5px solid var(--border);
@@ -1142,7 +1152,7 @@
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 28px 22px 34px;
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(34px + env(safe-area-inset-bottom, 0px));
       text-align: center;
       user-select: none;
     }
@@ -1573,7 +1583,7 @@
     .num-pin-icon.visited-pin { background: #1e8e5a; }
 
     .walk-stop-body {
-      flex: 1; overflow-y: auto; padding: 12px 14px 86px; background: #ffffff;
+      flex: 1; overflow-y: auto; padding: 12px 14px calc(86px + env(safe-area-inset-bottom, 0px)); background: #ffffff;
     }
     .stop-progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .stop-count-pill {
@@ -1613,7 +1623,7 @@
     .walk-bottom-bar {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: rgba(255,255,255,0.97); border-top: 1px solid var(--border);
-      padding: 10px 12px; display: flex; align-items: center; gap: 8px; z-index: 65;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; z-index: 65;
     }
     .player-ctrl-btn {
       width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border);
@@ -1670,6 +1680,37 @@
     .ai-vibe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
     .ai-vibe-btn { border: 1.5px solid var(--border); background: #fff; color: var(--ink); border-radius: 11px; padding: 8px 9px; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; line-height: 1.25; }
     .ai-vibe-btn.active { background: #fff8e1; border-color: var(--gold-deep); color: #4a3000; box-shadow: 0 2px 6px rgba(184, 122, 8, 0.16); }
+
+    /* Responsive Mobile Guards (Compact Portrait & Landscape Heights) */
+    @media (max-width: 400px) {
+      .walk-topbar {
+        flex-wrap: wrap;
+        gap: 5px;
+        row-gap: 6px;
+        padding: calc(7px + env(safe-area-inset-top, 0px)) 8px 7px;
+      }
+      .walk-title-ellipsis {
+        min-width: calc(100% - 120px);
+        font-size: 14px;
+      }
+      .walk-exit-btn { padding: 5px 9px; font-size: 12px; }
+      .awake-pill, .dim-pill, .demo-pill-top { padding: 4px 7px; font-size: 10.5px; }
+      .walk-menu-btn { margin-left: auto; }
+    }
+    @media (max-width: 360px) {
+      .hero-tagline { white-space: normal; }
+      .lens-tabs-grid { gap: 4px; }
+      .lens-tab-btn { padding: 6px 2px; font-size: 10px; }
+      .stamp-grid-3x5 { gap: 10px 6px; }
+      .medallion-caption { font-size: 10px; max-width: 100%; }
+    }
+    @media (max-height: 540px) {
+      .walk-map-wrap { height: clamp(120px, 34dvh, 175px); }
+      .walk-stop-body { padding-top: 8px; }
+      .oled-pocket-overlay { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .oled-stop-name { font-size: 20px; margin: 4px 0; }
+      .oled-distance-readout { margin-bottom: 12px; }
+    }
 
   </style>
 </head>
