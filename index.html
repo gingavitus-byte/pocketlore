@@ -3783,6 +3783,7 @@
       walkStage = "overview";
       stopGpsTracking();
       toggleOledPocketMode(false);
+      clearMediaSession();
       document.getElementById("walkOverviewStage").style.display = "block";
       document.getElementById("walkLiveStage").classList.remove("open");
       document.getElementById("walkBackOrOverviewBtn").textContent = "← Exit";
@@ -3929,15 +3930,17 @@
 
     function stopAllAudio() {
       if (activeAudioEl) {
-        activeAudioEl.pause();
-        activeAudioEl.currentTime = 0;
+        const prevAudio = activeAudioEl;
         activeAudioEl = null;
+        prevAudio.pause();
+        prevAudio.currentTime = 0;
       }
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       isAudioPlaying = false;
       const btn = document.getElementById("playPauseBtn");
       if (btn) { btn.textContent = "▶"; btn.classList.remove("playing"); }
       document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+      setMediaPlaybackState("none");
       updateOledPocketHud();
     }
 
@@ -4072,6 +4075,7 @@
 
     function closeWalkView() {
       stopAllAudio();
+      clearMediaSession();
       stopGpsTracking();
       toggleOledPocketMode(false);
       wantWakeLock = false;
@@ -4292,6 +4296,100 @@
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 15000);
     }
 
+    function setMediaPlaybackState(state) {
+      if (!("mediaSession" in navigator)) return;
+      try { navigator.mediaSession.playbackState = state; } catch (e) {}
+    }
+
+    function updateMediaPositionState(audioEl) {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+      if (!audioEl || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audioEl.duration,
+          playbackRate: audioEl.playbackRate || 1,
+          position: Math.min(audioEl.duration, Math.max(0, audioEl.currentTime || 0))
+        });
+      } catch (e) {}
+    }
+
+    function setMediaActionSafe(action, handler) {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setActionHandler !== "function") return;
+      try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {}
+    }
+
+    function clearMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      setMediaPlaybackState("none");
+      try { navigator.mediaSession.metadata = null; } catch (e) {}
+      ["play", "pause", "stop", "previoustrack", "nexttrack", "seekbackward", "seekforward", "seekto"].forEach(a => {
+        setMediaActionSafe(a, null);
+      });
+    }
+
+    function updateMediaSession(trip, stop, idxInOrder, total, audioEl) {
+      if (!("mediaSession" in navigator) || !trip || !stop) return;
+      if (typeof MediaMetadata !== "undefined") {
+        try {
+          const artworkSrc = new URL("icon.png", document.baseURI).href;
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: stop.name,
+            artist: trip.city,
+            album: `${trip.title} · PocketLore (${idxInOrder + 1}/${total})`,
+            artwork: [
+              { src: artworkSrc, sizes: "512x512", type: "image/png" }
+            ]
+          });
+        } catch (e) {}
+      }
+      setMediaPlaybackState(audioEl && !audioEl.paused ? "playing" : "paused");
+      updateMediaPositionState(audioEl);
+
+      setMediaActionSafe("play", () => {
+        if (activeAudioEl && activeAudioEl.paused && !activeAudioEl.ended) {
+          togglePlayCurrentStop();
+        } else if (!isAudioPlaying) {
+          replayCurrentStop();
+        }
+      });
+      setMediaActionSafe("pause", () => {
+        if (activeAudioEl && !activeAudioEl.paused) {
+          togglePlayCurrentStop();
+        }
+      });
+      setMediaActionSafe("stop", () => stopAllAudio());
+      setMediaActionSafe("previoustrack", idxInOrder > 0 ? () => {
+        selectStop(Math.max(0, currentStopIdx - 1));
+        replayCurrentStop();
+      } : null);
+      setMediaActionSafe("nexttrack", idxInOrder < total - 1 ? () => {
+        selectStop(Math.min(total - 1, currentStopIdx + 1));
+        replayCurrentStop();
+      } : null);
+      setMediaActionSafe("seekbackward", (details) => {
+        if (!activeAudioEl) return;
+        const offset = (details && details.seekOffset) || 10;
+        activeAudioEl.currentTime = Math.max(0, (activeAudioEl.currentTime || 0) - offset);
+        updateMediaPositionState(activeAudioEl);
+      });
+      setMediaActionSafe("seekforward", (details) => {
+        if (!activeAudioEl) return;
+        const offset = (details && details.seekOffset) || 10;
+        const maxDur = Number.isFinite(activeAudioEl.duration) ? activeAudioEl.duration : (activeAudioEl.currentTime || 0) + offset;
+        activeAudioEl.currentTime = Math.min(maxDur, (activeAudioEl.currentTime || 0) + offset);
+        updateMediaPositionState(activeAudioEl);
+      });
+      setMediaActionSafe("seekto", (details) => {
+        if (!activeAudioEl || !details || typeof details.seekTime !== "number") return;
+        if (details.fastSeek && typeof activeAudioEl.fastSeek === "function") {
+          activeAudioEl.fastSeek(details.seekTime);
+        } else {
+          activeAudioEl.currentTime = details.seekTime;
+        }
+        updateMediaPositionState(activeAudioEl);
+      });
+    }
+
     function togglePlayCurrentStop() {
       const playBtn = document.getElementById("playPauseBtn");
       if (activeAudioEl && !activeAudioEl.ended) {
@@ -4300,12 +4398,16 @@
           isAudioPlaying = true;
           if (playBtn) { playBtn.textContent = "⏸"; playBtn.classList.add("playing"); }
           document.getElementById("walkBottomBar")?.classList.add("is-playing");
+          setMediaPlaybackState("playing");
+          updateMediaPositionState(activeAudioEl);
           updateOledPocketHud();
         } else {
           activeAudioEl.pause();
           isAudioPlaying = false;
           if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
           document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+          setMediaPlaybackState("paused");
+          updateMediaPositionState(activeAudioEl);
           updateOledPocketHud();
         }
         return;
@@ -4378,6 +4480,7 @@
         activeAudioEl = null;
         if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
         document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+        setMediaPlaybackState("none");
         updateOledPocketHud();
         if (pendingHydrationMsg) {
           showHydrationToast(pendingHydrationMsg);
@@ -4386,6 +4489,7 @@
       };
 
       const speakFallback = () => {
+        clearMediaSession();
         if (!("speechSynthesis" in window)) return;
         const utter = new SpeechSynthesisUtterance(text);
         utter.rate = 0.98;
@@ -4412,7 +4516,35 @@
           isAudioPlaying = true;
           audio.onended = onAudioFinished;
           audio.onerror = () => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); };
-          audio.play().catch(() => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); });
+          audio.addEventListener("loadedmetadata", () => {
+            if (activeAudioEl === audio) updateMediaPositionState(audio);
+          });
+          audio.addEventListener("play", () => {
+            if (activeAudioEl !== audio) return;
+            isAudioPlaying = true;
+            if (playBtn) { playBtn.textContent = "⏸"; playBtn.classList.add("playing"); }
+            document.getElementById("walkBottomBar")?.classList.add("is-playing");
+            setMediaPlaybackState("playing");
+            updateMediaPositionState(audio);
+            updateOledPocketHud();
+          });
+          audio.addEventListener("pause", () => {
+            if (activeAudioEl !== audio || audio.ended) return;
+            isAudioPlaying = false;
+            if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
+            document.getElementById("walkBottomBar")?.classList.remove("is-playing");
+            setMediaPlaybackState("paused");
+            updateMediaPositionState(audio);
+            updateOledPocketHud();
+          });
+          audio.addEventListener("seeked", () => {
+            if (activeAudioEl === audio) updateMediaPositionState(audio);
+          });
+          audio.play().then(() => {
+            if (activeAudioEl === audio) {
+              updateMediaSession(trip, stop, idxInOrder, ordered.length, audio);
+            }
+          }).catch(() => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); });
         };
         tryPlayMp3();
       } else {
