@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketlore-v57';
+const CACHE_NAME = 'pocketlore-v58';
 // Kept decoupled from CACHE_NAME so app shell updates do not wipe saved offline map tiles or cached MP3s
 const TILE_CACHE = 'pocketlore-tiles-v55';
 const AUDIO_CACHE = 'pocketlore-audio-v1';
@@ -12,18 +12,35 @@ const CORE_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
 
+async function safeCachePut(cache, key, res) {
+  try {
+    await cache.put(key, res);
+  } catch (e) {
+    // Gracefully ignore QuotaExceededError / opaque write failures without breaking live responses
+  }
+}
+
 async function buildRangeResponse(fullResponse, rangeHeader) {
-  const buf = await fullResponse.arrayBuffer();
-  const total = buf.byteLength;
+  const blob = await fullResponse.blob();
+  const total = blob.size;
+  const contentType = fullResponse.headers.get('Content-Type') || 'audio/mpeg';
   const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
   if (!match) {
-    return new Response(buf, {
+    return new Response(blob, {
       status: 200,
       headers: {
-        'Content-Type': fullResponse.headers.get('Content-Type') || 'audio/mpeg',
+        'Content-Type': contentType,
         'Accept-Ranges': 'bytes',
         'Content-Length': String(total)
       }
+    });
+  }
+
+  if (match[1] === '' && match[2] === '') {
+    return new Response('', {
+      status: 416,
+      statusText: 'Range Not Satisfiable',
+      headers: { 'Content-Range': `bytes */${total}` }
     });
   }
 
@@ -31,6 +48,13 @@ async function buildRangeResponse(fullResponse, rangeHeader) {
   let end;
   if (match[1] === '' && match[2] !== '') {
     const suffixLen = Number(match[2]);
+    if (!Number.isFinite(suffixLen) || suffixLen <= 0) {
+      return new Response('', {
+        status: 416,
+        statusText: 'Range Not Satisfiable',
+        headers: { 'Content-Range': `bytes */${total}` }
+      });
+    }
     start = Math.max(0, total - suffixLen);
     end = total - 1;
   } else {
@@ -46,15 +70,15 @@ async function buildRangeResponse(fullResponse, rangeHeader) {
     });
   }
 
-  const slice = buf.slice(start, end + 1);
+  const slice = blob.slice(start, end + 1, contentType);
   return new Response(slice, {
     status: 206,
     statusText: 'Partial Content',
     headers: {
-      'Content-Type': fullResponse.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Type': contentType,
       'Content-Range': `bytes ${start}-${end}/${total}`,
       'Accept-Ranges': 'bytes',
-      'Content-Length': String(slice.byteLength)
+      'Content-Length': String(slice.size)
     }
   });
 }
@@ -68,7 +92,7 @@ async function handleAudioRequest(req) {
     try {
       const netRes = await fetch(req.url);
       if (netRes && netRes.status === 200) {
-        await cache.put(req.url, netRes.clone());
+        await safeCachePut(cache, req.url, netRes.clone());
         fullRes = netRes;
       } else {
         return netRes || new Response('', { status: 504, statusText: 'Offline' });
@@ -79,7 +103,7 @@ async function handleAudioRequest(req) {
   }
 
   if (rangeHeader) {
-    return buildRangeResponse(fullRes.clone(), rangeHeader);
+    return buildRangeResponse(fullRes, rangeHeader);
   }
   return fullRes;
 }
@@ -117,7 +141,7 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+            caches.open(CACHE_NAME).then((cache) => safeCachePut(cache, req, clone)).catch(() => {});
           }
           return res;
         })
@@ -144,7 +168,7 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached;
           return fetch(req)
             .then((res) => {
-              if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+              if (res && (res.ok || res.type === 'opaque')) safeCachePut(cache, req, res.clone());
               return res;
             })
             .catch(() => new Response('', { status: 504, statusText: 'Offline' }));
@@ -162,7 +186,7 @@ self.addEventListener('fetch', (event) => {
           if (cached) return cached;
           return fetch(req)
             .then((res) => {
-              if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+              if (res && (res.ok || res.type === 'opaque')) safeCachePut(cache, req, res.clone());
               return res;
             })
             .catch(() => new Response('', { status: 504, statusText: 'Offline' }));
@@ -179,7 +203,7 @@ self.addEventListener('fetch', (event) => {
         const fetchPromise = fetch(req)
           .then((res) => {
             if (res && res.status === 200) {
-              cache.put(req, res.clone());
+              safeCachePut(cache, req, res.clone());
             }
             return res;
           })

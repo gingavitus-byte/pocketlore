@@ -2078,7 +2078,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v57</span>
+        <span class="version-pill" style="margin-left:0;">v58</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Export Backup</button>
@@ -3009,24 +3009,31 @@
           }
         };
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+      }).catch(err => {
+        idbPromise = null;
+        throw err;
       });
       return idbPromise;
     }
 
     async function savePolaroidToIdb(stopId, dataUrl) {
       const id = `${stopId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      polaroidMemoryCache[id] = dataUrl;
       try {
         const db = await openPolaroidDb();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).put({ id, stopId, dataUrl, createdAt: Date.now() });
           tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
+          tx.onerror = () => reject(tx.error || new Error("IndexedDB write failed"));
+          tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
         });
-      } catch (e) {}
-      return id;
+        polaroidMemoryCache[id] = dataUrl;
+        return id;
+      } catch (e) {
+        delete polaroidMemoryCache[id];
+        throw e;
+      }
     }
 
     async function getPolaroidSrc(ref) {
@@ -3082,12 +3089,14 @@
           };
         });
         localStorage.setItem(JOURNAL_KEY, JSON.stringify(slimJournal));
+        return true;
       } catch (e) {
         if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
           showAppToast("⚠️", "Storage Full", "Browser storage is full — remove a few older Polaroids or export your .txt journal.", 8000);
         } else {
           showAppToast("⚠️", "Save Issue", "Could not save changes to browser storage.", 6000);
         }
+        return false;
       }
     }
     saveState();
@@ -3429,11 +3438,13 @@
 
         canvas.toBlob(blob => {
           if (!blob) return;
+          const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
+          a.href = url;
           const slug = (stampMeta.city || "walk").toLowerCase().replace(/[^a-z0-9]+/g, "-");
           a.download = `PocketLore-Stamp-${slug}-${stampMeta.num || "card"}.png`;
           a.click();
+          revokeLater(url);
           showAppToast("🏅", "Stamp Card Saved", "Saved collectible stamp card to your Downloads / Photos.");
         }, "image/png");
       };
@@ -3536,11 +3547,13 @@
 
         canvas.toBlob(blob => {
           if (!blob) return;
+          const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
+          a.href = url;
           const slug = caption.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
           a.download = `PocketLore-Polaroid-${slug}.png`;
           a.click();
+          revokeLater(url);
           showAppToast("🖼️", "Polaroid Saved", "Framed Polaroid saved to your Downloads / Photos.");
         }, "image/png");
       };
@@ -3552,12 +3565,14 @@
         const slug = (stopName || "stop").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28);
         const stamp = new Date().toISOString().slice(0, 10);
         const ext = (file.name && file.name.split(".").pop()) || "jpg";
+        const url = URL.createObjectURL(file);
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
+        a.href = url;
         a.download = `PocketLore-${slug}-${stamp}.${ext}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        revokeLater(url);
       } catch (e) {}
     }
 
@@ -3687,26 +3702,23 @@
           savePolaroidToIdb(stopId, compressed).then(refId => {
             if (!journalMeta[stopId]) journalMeta[stopId] = { note: "", photos: [] };
             journalMeta[stopId].photos = [...(journalMeta[stopId].photos || []), refId];
-            saveState();
+            const savedOk = saveState();
             renderWalkStops();
             if (openJournalAfter && foundTrip) {
               openJournalModal(foundTrip.id, "trip");
             } else {
               renderJournalEntries();
             }
+            if (savedOk) {
+              if (isDirectCameraCapture) {
+                showAppToast("📸", "Polaroid & Original Saved", "Polaroid pinned to your journal and full photo saved to Downloads/Photos.");
+              } else {
+                showAppToast("🖼️", "Polaroid Pinned", "Added to your Trip Journal without duplicating your gallery file.");
+              }
+            }
+          }).catch(() => {
+            showAppToast("⚠️", "Photo Save Failed", "Could not save Polaroid to browser storage — free up space or remove older Polaroids.", 7500);
           });
-          return;
-          renderWalkStops();
-          if (openJournalAfter && foundTrip) {
-            openJournalModal(foundTrip.id, "trip");
-          } else {
-            renderJournalEntries();
-          }
-          if (isDirectCameraCapture) {
-            showAppToast("📸", "Polaroid & Original Saved", "Polaroid pinned to your journal and full photo saved to Downloads/Photos.");
-          } else {
-            showAppToast("🖼️", "Polaroid Pinned", "Added to your Trip Journal without duplicating your gallery file.");
-          }
         };
         img.src = e.target.result;
       };
@@ -3734,10 +3746,12 @@
         lines.push("");
       });
       const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = "pocketlore-trip-journal.txt";
       a.click();
+      revokeLater(url);
     }
 
     // --- Active Walk (Overview / Pack Setup + 5 Interest Toggles + Live Map Stage) ---
@@ -3773,8 +3787,11 @@
       showWalkOverviewStage(trip);
     }
 
+    let mapInitTimer = null;
+
     function showWalkOverviewStage(trip) {
       walkStage = "overview";
+      if (mapInitTimer) { clearTimeout(mapInitTimer); mapInitTimer = null; }
       stopGpsTracking();
       toggleOledPocketMode(false);
       clearMediaSession();
@@ -3922,10 +3939,15 @@
       showAppToast("↺", "Pins Reset", "All stops cleared for a fresh walk.");
     }
 
+    let audioSessionId = 0;
+
     function stopAllAudio() {
+      audioSessionId++;
       if (activeAudioEl) {
         const prevAudio = activeAudioEl;
         activeAudioEl = null;
+        prevAudio.onerror = null;
+        prevAudio.onended = null;
         prevAudio.pause();
         prevAudio.currentTime = 0;
       }
@@ -3976,16 +3998,32 @@
       }
     }
 
+    let wakeLockReqId = 0;
+
     async function acquireWakeLock(silent = false) {
       const btn = document.getElementById("awakeToggleBtn");
+      const reqId = ++wakeLockReqId;
       try {
         if ("wakeLock" in navigator) {
           if (wakeLockSentinel) {
+            const oldSentinel = wakeLockSentinel;
+            wakeLockSentinel = null;
+            try { await oldSentinel.release(); } catch (e) {}
+          }
+          if (!wantWakeLock || wakeLockPausedForIdle || walkStage !== "live" || reqId !== wakeLockReqId) {
+            return;
+          }
+          const sentinel = await navigator.wakeLock.request("screen");
+          if (!wantWakeLock || wakeLockPausedForIdle || walkStage !== "live" || reqId !== wakeLockReqId) {
+            try { await sentinel.release(); } catch (e) {}
+            return;
+          }
+          if (wakeLockSentinel) {
             try { await wakeLockSentinel.release(); } catch (e) {}
           }
-          wakeLockSentinel = await navigator.wakeLock.request("screen");
-          wakeLockSentinel.addEventListener("release", () => {
-            wakeLockSentinel = null;
+          wakeLockSentinel = sentinel;
+          sentinel.addEventListener("release", () => {
+            if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
             if ((!wantWakeLock || wakeLockPausedForIdle) && btn) btn.classList.add("off");
           });
           if (btn) {
@@ -4005,11 +4043,13 @@
     }
 
     async function releaseWakeLock(silent = false) {
+      wakeLockReqId++;
       const btn = document.getElementById("awakeToggleBtn");
       stopIdleWakeMonitor();
       if (wakeLockSentinel) {
-        try { await wakeLockSentinel.release(); } catch (e) {}
+        const prev = wakeLockSentinel;
         wakeLockSentinel = null;
+        try { await prev.release(); } catch (e) {}
       }
       if (btn) {
         btn.textContent = "☀️ Awake";
@@ -4068,6 +4108,7 @@
     window.addEventListener("pagehide", () => flushDistanceToStorage());
 
     function closeWalkView() {
+      if (mapInitTimer) { clearTimeout(mapInitTimer); mapInitTimer = null; }
       stopAllAudio();
       clearMediaSession();
       stopGpsTracking();
@@ -4466,6 +4507,7 @@
 
       const text = buildDirectionalAudioScript(trip, stop, idxInOrder, ordered);
       stopAllAudio();
+      const sessionId = ++audioSessionId;
 
       markWalkActivity();
       const playBtn = document.getElementById("playPauseBtn");
@@ -4474,6 +4516,7 @@
       updateOledPocketHud();
 
       const onAudioFinished = () => {
+        if (sessionId !== audioSessionId) return;
         isAudioPlaying = false;
         activeAudioEl = null;
         if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
@@ -4487,6 +4530,7 @@
       };
 
       const speakFallback = () => {
+        if (sessionId !== audioSessionId) return;
         clearMediaSession();
         if (!("speechSynthesis" in window)) return;
         const utter = new SpeechSynthesisUtterance(text);
@@ -4507,18 +4551,26 @@
         const candidates = audioFile.includes("/") ? [audioFile] : [audioFile, `audio/${audioFile}`];
         let cIdx = 0;
         const tryPlayMp3 = () => {
+          if (sessionId !== audioSessionId) return;
           if (cIdx >= candidates.length) { speakFallback(); return; }
           const src = candidates[cIdx++];
           const audio = new Audio(src);
           activeAudioEl = audio;
           isAudioPlaying = true;
+          let failedOnce = false;
+          const onAttemptFail = () => {
+            if (failedOnce || sessionId !== audioSessionId) return;
+            failedOnce = true;
+            if (activeAudioEl === audio) activeAudioEl = null;
+            tryPlayMp3();
+          };
           audio.onended = onAudioFinished;
-          audio.onerror = () => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); };
+          audio.onerror = onAttemptFail;
           audio.addEventListener("loadedmetadata", () => {
-            if (activeAudioEl === audio) updateMediaPositionState(audio);
+            if (sessionId === audioSessionId && activeAudioEl === audio) updateMediaPositionState(audio);
           });
           audio.addEventListener("play", () => {
-            if (activeAudioEl !== audio) return;
+            if (sessionId !== audioSessionId || activeAudioEl !== audio) return;
             isAudioPlaying = true;
             if (playBtn) { playBtn.textContent = "⏸"; playBtn.classList.add("playing"); }
             document.getElementById("walkBottomBar")?.classList.add("is-playing");
@@ -4527,7 +4579,7 @@
             updateOledPocketHud();
           });
           audio.addEventListener("pause", () => {
-            if (activeAudioEl !== audio || audio.ended) return;
+            if (sessionId !== audioSessionId || activeAudioEl !== audio || audio.ended) return;
             isAudioPlaying = false;
             if (playBtn) { playBtn.textContent = "▶"; playBtn.classList.remove("playing"); }
             document.getElementById("walkBottomBar")?.classList.remove("is-playing");
@@ -4536,13 +4588,13 @@
             updateOledPocketHud();
           });
           audio.addEventListener("seeked", () => {
-            if (activeAudioEl === audio) updateMediaPositionState(audio);
+            if (sessionId === audioSessionId && activeAudioEl === audio) updateMediaPositionState(audio);
           });
           audio.play().then(() => {
-            if (activeAudioEl === audio) {
+            if (sessionId === audioSessionId && activeAudioEl === audio) {
               updateMediaSession(trip, stop, idxInOrder, ordered.length, audio);
             }
-          }).catch(() => { if (activeAudioEl === audio) activeAudioEl = null; tryPlayMp3(); });
+          }).catch(onAttemptFail);
         };
         tryPlayMp3();
       } else {
@@ -4608,11 +4660,14 @@
       });
       mapRenderedTripKey = tripKey;
 
-      setTimeout(() => {
+      if (mapInitTimer) { clearTimeout(mapInitTimer); mapInitTimer = null; }
+      mapInitTimer = setTimeout(() => {
+        mapInitTimer = null;
+        if (!mapInstance || walkStage !== "live") return;
         mapInstance.invalidateSize();
         const cur = ordered[currentStopIdx];
         if (cur) mapInstance.setView([cur.lat, cur.lng], 16, { animate: true });
-        else mapInstance.fitBounds(routePolyline.getBounds(), { padding: [26, 26] });
+        else if (routePolyline) mapInstance.fitBounds(routePolyline.getBounds(), { padding: [26, 26] });
       }, 120);
     }
 
@@ -4693,18 +4748,22 @@
       if (!trip || isPrecachingMap || !("caches" in window)) return;
       try {
         const hasCache = await caches.has(TILE_CACHE_NAME);
-        let tilePresent = false;
+        let allSamplesPresent = false;
         if (hasCache) {
           const cache = await caches.open(TILE_CACHE_NAME);
-          const sampleUrls = buildTripTileUrls(trip).slice(0, 3);
-          for (const url of sampleUrls) {
-            if (await cache.match(url)) {
-              tilePresent = true;
-              break;
+          const allUrls = buildTripTileUrls(trip);
+          if (allUrls.length) {
+            const sampleIdxs = Array.from(new Set([0, Math.floor(allUrls.length / 2), allUrls.length - 1]));
+            allSamplesPresent = true;
+            for (const idx of sampleIdxs) {
+              if (!(await cache.match(allUrls[idx]))) {
+                allSamplesPresent = false;
+                break;
+              }
             }
           }
         }
-        if (!tilePresent && cachedMapTrips[trip.id]) {
+        if (!allSamplesPresent && cachedMapTrips[trip.id]) {
           delete cachedMapTrips[trip.id];
           try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
           if (activeTripId === trip.id && !isPrecachingMap) {
@@ -4738,6 +4797,8 @@
 
       let done = 0;
       let saved = 0;
+      let failed = 0;
+      let quotaHit = false;
       try {
         const cache = await caches.open(TILE_CACHE_NAME);
         const batchSize = 6;
@@ -4753,22 +4814,46 @@
                 if (res && (res.ok || res.type === "opaque")) {
                   await cache.put(url, res.clone());
                   saved++;
+                } else {
+                  failed++;
                 }
               }
-            } catch (e) {}
+            } catch (e) {
+              failed++;
+              if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
+                quotaHit = true;
+              }
+            }
             done++;
             if (label) label.textContent = `⬇ Saving Map... ${done}/${urls.length}`;
             if (sub) sub.textContent = "Downloading Esri street tiles for offline use...";
           }));
+          if (quotaHit) break;
         }
-        cachedMapTrips[trip.id] = {
-          count: saved,
-          date: new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short" })
-        };
-        try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
-        updateOfflineMapButtonState(trip);
-        showAppToast("🗺️", "Map Saved Offline", `Cached ${saved} street tiles for "${trip.title}". Your phone won't need mobile data while walking!`);
+        if (saved === urls.length && failed === 0 && saved > 0) {
+          cachedMapTrips[trip.id] = {
+            count: saved,
+            date: new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short" })
+          };
+          try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
+          isPrecachingMap = false;
+          updateOfflineMapButtonState(trip);
+          showAppToast("🗺️", "Map Saved Offline", `Cached ${saved} street tiles for "${trip.title}". Your phone won't need mobile data while walking!`);
+        } else {
+          delete cachedMapTrips[trip.id];
+          try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
+          isPrecachingMap = false;
+          updateOfflineMapButtonState(trip);
+          if (quotaHit) {
+            showAppToast("⚠️", "Storage Full", `Saved ${saved}/${urls.length} map tiles before browser cache filled up. Clear old cache or free device storage.`, 8000);
+          } else {
+            showAppToast("⚠️", "Map Save Incomplete", `Cached ${saved}/${urls.length} tiles (${failed} failed). Try again on a steady Wi-Fi connection.`, 7500);
+          }
+        }
       } catch (e) {
+        delete cachedMapTrips[trip.id];
+        try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (err) {}
+        isPrecachingMap = false;
         updateOfflineMapButtonState(trip);
         showAppToast("⚠️", "Map Save Interrupted", "Some tiles could not be cached. Try again on Wi-Fi.");
       } finally {
@@ -4838,8 +4923,10 @@
 
     function flushDistanceToStorage() {
       if (unsavedMeters > 0) {
-        try { localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters))); } catch (e) {}
-        unsavedMeters = 0;
+        try {
+          localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters)));
+          unsavedMeters = 0;
+        } catch (e) {}
       }
     }
 
@@ -5022,9 +5109,12 @@
       return decodeBase64Url(rawB64);
     }
 
-    function extractJsonPayload(rawText) {
+    async function extractJsonPayload(rawText) {
       let s = (rawText || "").trim();
-      if (s.includes("#pack=") || s.includes("pack=")) {
+      if (s.includes("#packz=") || s.includes("packz=")) {
+        const rawB64 = s.split("packz=")[1].split("&")[0].split(/\s/)[0];
+        s = await decompressPackPayload("packz", rawB64);
+      } else if (s.includes("#pack=") || s.includes("pack=")) {
         const rawB64 = s.split("pack=")[1].split("&")[0].split(/\s/)[0];
         s = decodeBase64Url(rawB64);
       }
@@ -5102,11 +5192,14 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       document.getElementById("importModal").classList.add("open");
     }
 
-    function importTripPack(silentToast = false) {
+    async function importTripPack(silentToast = false) {
       try {
-        const raw = extractJsonPayload(document.getElementById("jsonImportInput").value);
+        const raw = await extractJsonPayload(document.getElementById("jsonImportInput").value);
         if (!raw) throw new Error("Paste a JSON pack or Magic Link first.");
         const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Pack must be a valid JSON object.");
+        }
         if (!parsed.title || !Array.isArray(parsed.stops) || !parsed.stops.length) {
           throw new Error("Pack needs a title and at least one stop.");
         }
@@ -5122,12 +5215,18 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             secretTitle: (parsed.stamp.secretTitle || "").toString().trim().slice(0, 42)
           };
         }
-        parsed.mysteryPinIndex = typeof parsed.mysteryPinIndex === "number"
-          ? Math.min(parsed.stops.length - 1, Math.max(0, parsed.mysteryPinIndex))
+        const hasIncomingMystery = typeof parsed.mysteryPinIndex === "number" && Number.isFinite(parsed.mysteryPinIndex);
+        parsed.mysteryPinIndex = hasIncomingMystery
+          ? Math.min(parsed.stops.length - 1, Math.max(0, Math.floor(parsed.mysteryPinIndex)))
           : Math.floor(Math.random() * Math.max(1, parsed.stops.length));
         parsed.stops = parsed.stops.map((s, idx) => {
-          const lat = Number(s.lat);
-          const lng = Number(s.lng);
+          if (!s || typeof s !== "object" || Array.isArray(s)) {
+            throw new Error(`Stop #${idx + 1} is malformed.`);
+          }
+          const badLat = s.lat === null || s.lat === undefined || typeof s.lat === "boolean" || (typeof s.lat === "string" && s.lat.trim() === "");
+          const badLng = s.lng === null || s.lng === undefined || typeof s.lng === "boolean" || (typeof s.lng === "string" && s.lng.trim() === "");
+          const lat = badLat ? NaN : Number(s.lat);
+          const lng = badLng ? NaN : Number(s.lng);
           if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
             throw new Error(`Stop #${idx + 1} (${s.name || "Unnamed"}) has invalid GPS coordinates.`);
           }
@@ -5162,20 +5261,31 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
               ? { ...st, visited: true, visitedDate: oldMatch.visitedDate || st.visitedDate }
               : st;
           });
+          if (!parsed.completedDate && prev.completedDate && parsed.stops.every(s => s.visited)) {
+            parsed.completedDate = prev.completedDate;
+          }
+          if (parsed.isDemo === undefined && prev.isDemo) {
+            parsed.isDemo = prev.isDemo;
+          }
+          if (!hasIncomingMystery && typeof prev.mysteryPinIndex === "number" && prev.mysteryPinIndex >= 0 && prev.mysteryPinIndex < parsed.stops.length) {
+            parsed.mysteryPinIndex = prev.mysteryPinIndex;
+          }
           trips.splice(existingIdx, 1);
           wasUpdate = true;
         }
         trips.unshift(parsed);
-        saveState();
+        const savedOk = saveState();
         closeModal("importModal");
         document.getElementById("jsonImportInput").value = "";
         renderFilterBar();
         renderCards();
-        if (!silentToast) {
+        if (!silentToast && savedOk) {
           showAppToast("✅", wasUpdate ? "Walk Updated" : "Walk Imported", `"${parsed.title}" (${parsed.stops.length} stops) is ready to walk.`);
         }
+        return true;
       } catch (err) {
         showAppToast("⚠️", "Import Failed", err && err.message ? err.message : "Check your JSON brackets or Magic Link and try again.", 7500);
+        return false;
       }
     }
 
@@ -5263,10 +5373,12 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       const trip = trips.find(t => t.id === activeTripId);
       if (!trip) return;
       const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `${trip.id || "pocketlore-walk"}.json`;
       a.click();
+      revokeLater(url);
       showAppToast("⬇", "JSON Exported", `Saved ${trip.title} as a .json trip pack.`);
     }
 
@@ -5354,7 +5466,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v57",
+          version: "v58",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,
@@ -5381,7 +5493,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           const data = JSON.parse(e.target.result || "{}");
           if (!Array.isArray(data.trips)) throw new Error("Invalid backup file");
           const stopIdRemap = {};
-          trips = data.trips.map((t, tIdx) => {
+          const restoredTrips = data.trips.map((t, tIdx) => {
             const cleanTripId = sanitizeId(t && t.id, `trip-${Date.now()}-${tIdx}`);
             const cleanStops = Array.isArray(t && t.stops) ? t.stops.map((s, sIdx) => {
               const rawStopId = s && s.id;
@@ -5393,30 +5505,42 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           });
           const restoredJournal = {};
           const rawJ = data.journalMeta || {};
+          let failedPhotos = 0;
           for (const rawKey of Object.keys(rawJ)) {
             const targetStopId = stopIdRemap[rawKey] || sanitizeId(rawKey, rawKey);
             const m = rawJ[rawKey] || {};
             const refs = [];
             for (const p of (m.photos || [])) {
               if (typeof p === "string" && p.startsWith("data:")) {
-                refs.push(await savePolaroidToIdb(targetStopId, p));
+                try {
+                  refs.push(await savePolaroidToIdb(targetStopId, p));
+                } catch (idbErr) {
+                  failedPhotos++;
+                }
               } else if (typeof p === "string") {
                 refs.push(p);
               }
             }
             restoredJournal[targetStopId] = { note: m.note || "", photos: refs };
           }
+          trips = restoredTrips;
           journalMeta = restoredJournal;
           if (typeof data.cumulativeMeters === "number") {
             cumulativeMeters = data.cumulativeMeters;
             lastHydrationBucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
             try { localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters))); } catch (err) {}
           }
-          saveState();
+          const savedOk = saveState();
           closeModal("importModal");
           renderFilterBar();
           renderCards();
-          showAppToast("📥", "Backup Restored", "Your walks, stamps & Polaroids are back.");
+          if (savedOk) {
+            if (failedPhotos > 0) {
+              showAppToast("⚠️", "Backup Partially Restored", `Walks restored, but ${failedPhotos} Polaroid(s) could not be saved (storage full).`, 7500);
+            } else {
+              showAppToast("📥", "Backup Restored", "Your walks, stamps & Polaroids are back.");
+            }
+          }
         } catch (err) {
           showAppToast("⚠️", "Restore Failed", "That JSON file isn't a valid PocketLore backup.");
         }
@@ -5446,9 +5570,11 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         const parsed = JSON.parse(jsonStr);
         if (parsed && parsed.title && Array.isArray(parsed.stops)) {
           document.getElementById("jsonImportInput").value = jsonStr;
-          importTripPack(true);
-          history.replaceState(null, "", location.pathname);
-          showAppToast("✨", "Magic Link Imported", `Added "${parsed.title}" to your walks!`);
+          const imported = await importTripPack(true);
+          if (imported) {
+            history.replaceState(null, "", location.pathname);
+            showAppToast("✨", "Magic Link Imported", `Added "${parsed.title}" to your walks!`);
+          }
         }
       } catch (e) {
         showAppToast("⚠️", "Magic Link Error", "Could not read shared walk link.", 6000);
@@ -5465,7 +5591,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
 
     const WELCOME_KEY = "pocketlore_welcome_dismissed_v44";
     function dismissWelcomeNudge() {
-      localStorage.setItem(WELCOME_KEY, "1");
+      try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
       const el = document.getElementById("welcomeNudge");
       if (el) el.style.display = "none";
     }
