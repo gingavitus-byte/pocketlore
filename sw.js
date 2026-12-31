@@ -1,18 +1,13 @@
-const CACHE_NAME = 'pocketlore-v56';
-// Kept decoupled from CACHE_NAME so app shell updates do not wipe saved offline map tiles
+const CACHE_NAME = 'pocketlore-v57';
+// Kept decoupled from CACHE_NAME so app shell updates do not wipe saved offline map tiles or cached MP3s
 const TILE_CACHE = 'pocketlore-tiles-v55';
+const AUDIO_CACHE = 'pocketlore-audio-v1';
 
 const CORE_ASSETS = [
-  './',
   './index.html',
   './manifest.json',
   './icon.png',
   './banners/header-map.jpg',
-  './shinjuku-1.mp3',
-  './shinjuku-2.mp3',
-  './shinjuku-3.mp3',
-  './shinjuku-4.mp3',
-  './shinjuku-5.mp3',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
@@ -65,7 +60,7 @@ async function buildRangeResponse(fullResponse, rangeHeader) {
 }
 
 async function handleAudioRequest(req) {
-  const cache = await caches.open(CACHE_NAME);
+  const cache = await caches.open(AUDIO_CACHE);
   const rangeHeader = req.headers.get('range');
   let fullRes = await cache.match(req.url);
 
@@ -102,7 +97,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME && key !== TILE_CACHE)
+          .filter((key) => key !== CACHE_NAME && key !== TILE_CACHE && key !== AUDIO_CACHE)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())

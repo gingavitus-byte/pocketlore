@@ -2078,7 +2078,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v56</span>
+        <span class="version-pill" style="margin-left:0;">v57</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Export Backup</button>
@@ -2483,17 +2483,17 @@
       const customBanner = safeBannerUrl(trip.banner);
       if (customBanner) candidates.push(customBanner);
       if (/(tokyo|shinjuku)/.test(c)) {
-        candidates.push("banners/shinjuku.jpg", "banners/shinjuku.png", "banners/tokyo.jpg", "banners/tokyo.png", FALLBACK_BANNERS.tokyo);
+        candidates.push(FALLBACK_BANNERS.tokyo);
       } else if (/(kyoto|osaka|kanazawa|japan)/.test(c)) {
-        candidates.push("banners/kyoto.jpg", "banners/kyoto.png", "banners/tokyo.jpg", FALLBACK_BANNERS.kyoto);
+        candidates.push(FALLBACK_BANNERS.kyoto);
       } else if (/(san sebasti|donostia|spain)/.test(c)) {
-        candidates.push("banners/sansebastian.jpg", "banners/san-sebastian.jpg", "banners/sansebastian.png", FALLBACK_BANNERS.sansebastian);
+        candidates.push(FALLBACK_BANNERS.sansebastian);
       } else if (/(istanbul|turkey|türkiye)/.test(c)) {
-        candidates.push("banners/istanbul.jpg", "banners/istanbul.png", "banners/historic.jpg", FALLBACK_BANNERS.istanbul);
+        candidates.push(FALLBACK_BANNERS.istanbul);
       } else if (/(coolum|caloundra|moffat|noosa|sunshine|beach|coastal|sozopol|paphos)/.test(c)) {
-        candidates.push("banners/caloundra.jpg", "banners/caloundra.png", "banners/coastal.jpg", "banners/coastal.png", "banners/beach.jpg", FALLBACK_BANNERS.coastal);
+        candidates.push(FALLBACK_BANNERS.coastal);
       } else {
-        candidates.push("banners/default.jpg", "banners/default.png", "banners/coastal.jpg", FALLBACK_BANNERS.default);
+        candidates.push(FALLBACK_BANNERS.default);
       }
       return [...new Set(candidates)];
     }
@@ -2523,47 +2523,15 @@
     }
 
     (function loadHeaderArt() {
-      const sharedCandidates = [
-        "banners/header-map.jpg", "banners/header-map.png",
-        "banners/header.jpg", "banners/header.png",
-        "banners/header-banner.jpg", "banners/header-banner.png",
-        "banners/banner.jpg", "banners/banner.png",
-        "banners/hero.jpg", "banners/hero.png",
-        "header-map.jpg", "header-map.png",
-        "header.jpg", "header.png",
-        "banner.jpg", "banner.png",
-        "hero.jpg", "hero.png"
-      ];
-
-      function probeBanner(el, specificList) {
-        if (!el) return;
-        const list = [...specificList, ...sharedCandidates];
-        let idx = 0;
-        function next() {
-          if (idx >= list.length) return;
-          const url = list[idx++];
-          const img = new Image();
-          img.onload = () => { el.style.backgroundImage = `url('${url}')`; };
-          img.onerror = next;
-          img.src = url;
-        }
-        next();
-      }
-
-      probeBanner(document.getElementById("heroBgArt"), [
-        "banners/header-main.jpg", "banners/header-main.png",
-        "header-main.jpg", "header-main.png"
-      ]);
-      probeBanner(document.getElementById("stampHeroBanner"), [
-        "banners/header-stamps.jpg", "banners/header-stamps.png",
-        "banners/stamp-book.jpg", "banners/stamp-book.png",
-        "header-stamps.jpg", "header-stamps.png"
-      ]);
-      probeBanner(document.getElementById("journalHeroBanner"), [
-        "banners/header-journal.jpg", "banners/header-journal.png",
-        "banners/trip-journal.jpg", "banners/trip-journal.png",
-        "header-journal.jpg", "header-journal.png"
-      ]);
+      const headerUrl = "banners/header-map.jpg";
+      const img = new Image();
+      img.onload = () => {
+        ["heroBgArt", "stampHeroBanner", "journalHeroBanner"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.backgroundImage = `url("${headerUrl}")`;
+        });
+      };
+      img.src = headerUrl;
     })();
 
     const DEFAULT_TRIPS = [
@@ -2572,7 +2540,7 @@
         city: "Caloundra",
         stamp: { mascot: "koala", prop: "surfboard", scenery: "coastal", palette: "ocean-teal", secretTitle: "Kings Beach Tide Pool" },
         title: "Moffat to Happy Valley: 30m Wine Stop",
-        banner: "banners/coastal.jpg",
+        banner: "",
         isDemo: false,
         mysteryPinIndex: 3,
         stops: [
@@ -2653,7 +2621,7 @@
         city: "Tokyo",
         stamp: { mascot: "cat", prop: "lantern", scenery: "pagoda", palette: "sakura-plum", secretTitle: "Omoide Smoke Alley" },
         title: "Shinjuku Neon & Alleyways Demo",
-        banner: "banners/tokyo.jpg",
+        banner: "",
         isDemo: true,
         mysteryPinIndex: 1,
         completedDate: "27 Dec 2026",
@@ -2725,7 +2693,7 @@
         city: "San Sebastián",
         stamp: { mascot: "seagull", prop: "wine", scenery: "coastal", palette: "ocean-teal", secretTitle: "Calle 31 Pintxo Bell" },
         title: "Parte Vieja Pintxos & Bay Walk",
-        banner: "banners/sansebastian.jpg",
+        banner: "",
         isDemo: false,
         mysteryPinIndex: 2,
         stops: [
@@ -2796,7 +2764,7 @@
         city: "Kyoto",
         stamp: { mascot: "fox", prop: "lantern", scenery: "pagoda", palette: "autumn-crimson", secretTitle: "Hidden Cedar Lantern" },
         title: "Kyoto B-Spot & Hidden Lanes Walk",
-        banner: "banners/kyoto.jpg",
+        banner: "",
         isDemo: false,
         mysteryPinIndex: 1,
         stops: [
@@ -2867,7 +2835,7 @@
         city: "Istanbul",
         stamp: { mascot: "cat", prop: "tea", scenery: "old-town", palette: "gold-navy", secretTitle: "Harbor Mosque Courtyard" },
         title: "Galata Backstreets & Karaköy Ferry",
-        banner: "banners/istanbul.jpg",
+        banner: "",
         isDemo: false,
         mysteryPinIndex: 3,
         stops: [
@@ -5386,7 +5354,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v56",
+          version: "v57",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,
