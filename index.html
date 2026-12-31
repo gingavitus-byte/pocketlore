@@ -1848,8 +1848,8 @@
 
   <!-- First-Time Welcome Nudge -->
   <div id="welcomeNudge" class="welcome-nudge" style="display:none;">
-    <span>✨ <strong>New here?</strong> Preview a walk from your couch with the Shinjuku Demo.</span>
-    <button class="welcome-nudge-btn" onclick="openWalk('shinjuku-demo')">Try Demo</button>
+    <span>✨ <strong>New here?</strong> All 6 built-in walks have full audio previews—tap any walk to listen.</span>
+    <button class="welcome-nudge-btn" onclick="openWalk('shinjuku-demo')">Try Tokyo</button>
     <button class="welcome-nudge-x" onclick="dismissWelcomeNudge()" aria-label="Dismiss">✕</button>
   </div>
 
@@ -2121,7 +2121,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v59</span>
+        <span class="version-pill" style="margin-left:0;">v60</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -2504,9 +2504,10 @@
       coastal: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=75",
       tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=75",
       kyoto: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=75",
-      sansebastian: "https://images.unsplash.com/photo-1559564484-e48b3e040ff4?auto=format&fit=crop&w=900&q=75",
+      sansebastian: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=75",
       istanbul: "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=900&q=75",
-      default: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=75"
+      chisinau: "banners/header-map.jpg",
+      default: "banners/header-map.jpg"
     };
 
     const resolvedBannerCache = {};
@@ -2533,11 +2534,14 @@
         candidates.push(FALLBACK_BANNERS.sansebastian);
       } else if (/(istanbul|turkey|türkiye)/.test(c)) {
         candidates.push(FALLBACK_BANNERS.istanbul);
+      } else if (/(chișinău|chisinau|moldova)/.test(c)) {
+        candidates.push(FALLBACK_BANNERS.chisinau);
       } else if (/(coolum|caloundra|moffat|noosa|sunshine|beach|coastal|sozopol|paphos)/.test(c)) {
         candidates.push(FALLBACK_BANNERS.coastal);
       } else {
         candidates.push(FALLBACK_BANNERS.default);
       }
+      candidates.push("banners/header-map.jpg");
       return [...new Set(candidates)];
     }
 
@@ -2584,7 +2588,7 @@
         stamp: { mascot: "koala", prop: "surfboard", scenery: "coastal", palette: "ocean-teal", secretTitle: "Kings Beach Tide Pool" },
         title: "Moffat to Happy Valley: 30m Wine Stop",
         banner: "",
-        isDemo: false,
+        isDemo: true,
         mysteryPinIndex: 3,
         stops: [
           {
@@ -2732,83 +2736,12 @@
         ]
       },
       {
-        id: "san-sebastian-pintxos",
-        city: "San Sebastián",
-        stamp: { mascot: "seagull", prop: "wine", scenery: "coastal", palette: "ocean-teal", secretTitle: "Calle 31 Pintxo Bell" },
-        title: "Parte Vieja Pintxos & Bay Walk",
-        banner: "",
-        isDemo: false,
-        mysteryPinIndex: 2,
-        stops: [
-          {
-            id: "ss1", name: "La Concha Promenade", tag: "Bayfront", rating: "4.9",
-            lat: 43.3183, lng: -1.9884, visited: false, audio: "audio/san-sebastian-1.mp3",
-            script: "This white iron railing curving around La Concha Bay is where Queen Maria Cristina brought the Spanish royal court every summer in the late eighteen hundreds. The royalty left, the Belle Epoque lamps stayed, and the bay kept its shape around Santa Clara Island. In July and August, finding three square feet of dry sand at high tide becomes a quiet contact sport. Walk the upper promenade when the tide is in, or drop down to the wet shoreline at low water. Even locals still stop to look out here.",
-            menuHighlights: "Cortado · Chilled Txakoli · Sparkling Water",
-            tips: "Walk the lower tide line if the sea is calm, then climb back to the promenade for the classic railing shot.",
-            photo: "Capture the white balustrades curving toward Santa Clara Island in the centre of the bay.",
-            history: "Royal summer visits by Queen María Cristina in the late 1800s turned San Sebastián into a Belle Époque resort.",
-            funFact: "The ornate seaside lamps along the promenade were designed by a local architect inspired by Art Nouveau lanterns.",
-            food: "Warm up with a cortado at a beachside kiosk before diving into the Old Town grid.",
-            hydrationNote: ""
-          },
-          {
-            id: "ss2", name: "Plaza de la Constitución", tag: "Old Square", rating: "4.7",
-            lat: 43.3235, lng: -1.9851, visited: false, audio: "audio/san-sebastian-2.mp3",
-            script: "Look above the arches around Plaza de la Constitucion. Every balcony still carries a painted number from the days when this square doubled as the city bullring and those windows were sold as private viewing boxes. The whole plaza was rebuilt after the eighteen thirteen siege burned Old Town down. Every January, thousands of locals march in here for twenty-four straight hours of drumming during Tamborrada. On an ordinary afternoon, the arcades are just good shade and a fair excuse to order one Gilda skewer before moving on.",
-            menuHighlights: "Gilda Skewer · Vermouth on Tap",
-            tips: "Check the painted numbers above the arches; they mark old private viewing boxes.",
-            photo: "Shoot from the arcaded corner so the symmetry of the pastel facades frames the plaza.",
-            history: "Rebuilt after the 1813 siege, the square anchors the social rhythm of Parte Vieja.",
-            funFact: "Every January during Tamborrada, the square hosts a 24-hour drum festival.",
-            food: "Grab a classic anchovy, olive, and guindilla Gilda pintxo at a nearby counter.",
-            hydrationNote: ""
-          },
-          {
-            id: "ss3", name: "Calle 31 de Agosto", tag: "Pintxo Lane", rating: "4.8",
-            lat: 43.3243, lng: -1.9859, visited: false, audio: "audio/san-sebastian-3.mp3",
-            script: "Calle Treinta y Uno de Agosto is named for the day in eighteen thirteen when allied troops liberated the city from Napoleon and accidentally burned almost every block of it to the ground. This was the one street left standing. Today it is wall-to-wall pintxo counters and narrow stone doorways. Do not load up a full plate at the first bar you see. Locals order one signature bite, take a crisp glass of txakoli or cider poured from shoulder height, and move three doors down before their feet get tired.",
-            menuHighlights: "Txuleta Pintxo · Cod Pil-Pil · Sidra",
-            tips: "Order one or two signature bites per bar rather than filling up at the first stop.",
-            photo: "Snap the glowing bar displays of stacked croquetas and skewers—ask permission first in tight rooms.",
-            history: "Named for the date of the 1813 fire, its survival gave it a place of honour in Basque memory.",
-            funFact: "Traditional cider is poured from high above the glass to aerate it before you drink immediately.",
-            food: "Pair a dry glass of txakoli with seared foie or grilled octopus.",
-            hydrationNote: "Stop for a cold txakoli or sparkling water at the bar."
-          },
-          {
-            id: "ss4", name: "Basilica of Santa María", tag: "Baroque Facade", rating: "4.7",
-            lat: 43.3248, lng: -1.9866, visited: false, audio: "audio/san-sebastian-4.mp3",
-            script: "Stand at the bottom of these steps and look up at the Basilica of Santa Maria. Finished in the mid seventeen hundreds under the green slope of Monte Urgull, its stone doorway is covered in ornate Baroque carving that catches the late-afternoon light like lace. Look straight back down Calle Mayor and the church lines up directly with the newer cathedral across town. On hot afternoons, the lane outside smells like fried squid and sunscreen. Step inside the doors for two minutes. It is cool, dim, and completely free.",
-            menuHighlights: "Espresso · Almond Tart",
-            tips: "Step just inside the doors for a quiet cool-down away from the bustling lanes.",
-            photo: "Frame the carved facade from the steps looking back down the narrow street.",
-            history: "Completed in the mid-18th century, it honours Saint Sebastian, the city's patron.",
-            funFact: "The Baroque stonework looks almost lace-like in late-afternoon side light.",
-            food: "Pick up a pastry from a bakery on the way toward the seawall.",
-            hydrationNote: ""
-          },
-          {
-            id: "ss5", name: "Paseo Nuevo Seawall", tag: "Atlantic Edge", rating: "4.8",
-            lat: 43.3269, lng: -1.9892, visited: false, audio: "audio/san-sebastian-5.mp3",
-            script: "Paseo Nuevo wraps around the base of Monte Urgull where the Atlantic stops pretending to be polite. Built to shelter the harbour entrance and link Old Town to the Kursaal side, the concrete seawall takes full winter swells head-on. Every few years, a wave clears the road entirely and turns parked cars into local news. Stay behind the painted wet-zone lines when the surf is up. Just along the rail sits Jorge Oteiza's dark steel sculpture, Empty Construction. On a calm evening, this is the cleanest air in town.",
-            menuHighlights: "Sea Breeze · Cold Water",
-            tips: "Watch for rogue waves on big swells—stay behind the wet-zone markings.",
-            photo: "Time your shot right after a wave hits the wall to catch the plume against the lighthouse.",
-            history: "Constructed to protect the harbour entrance and link the bay with the Kursaal side of town.",
-            funFact: "Jorge Oteiza's minimalist sculpture 'Empty Construction' sits right along this coastal stretch.",
-            food: "Head back into Gros or Parte Vieja for a final glass of wine or dinner.",
-            hydrationNote: ""
-          }
-        ]
-      },
-      {
         id: "kyoto-higashiyama",
         city: "Kyoto",
         stamp: { mascot: "fox", prop: "lantern", scenery: "pagoda", palette: "autumn-crimson", secretTitle: "Hidden Cedar Lantern" },
         title: "Kyoto B-Spot & Hidden Lanes Walk",
         banner: "",
-        isDemo: false,
+        isDemo: true,
         mysteryPinIndex: 1,
         stops: [
           {
@@ -2874,12 +2807,83 @@
         ]
       },
       {
+        id: "san-sebastian-pintxos",
+        city: "San Sebastián",
+        stamp: { mascot: "seagull", prop: "wine", scenery: "coastal", palette: "ocean-teal", secretTitle: "Calle 31 Pintxo Bell" },
+        title: "Parte Vieja Pintxos & Bay Walk",
+        banner: "",
+        isDemo: true,
+        mysteryPinIndex: 2,
+        stops: [
+          {
+            id: "ss1", name: "La Concha Promenade", tag: "Bayfront", rating: "4.9",
+            lat: 43.3183, lng: -1.9884, visited: false, audio: "audio/san-sebastian-1.mp3",
+            script: "This white iron railing curving around La Concha Bay is where Queen Maria Cristina brought the Spanish royal court every summer in the late eighteen hundreds. The royalty left, the Belle Epoque lamps stayed, and the bay kept its shape around Santa Clara Island. In July and August, finding three square feet of dry sand at high tide becomes a quiet contact sport. Walk the upper promenade when the tide is in, or drop down to the wet shoreline at low water. Even locals still stop to look out here.",
+            menuHighlights: "Cortado · Chilled Txakoli · Sparkling Water",
+            tips: "Walk the lower tide line if the sea is calm, then climb back to the promenade for the classic railing shot.",
+            photo: "Capture the white balustrades curving toward Santa Clara Island in the centre of the bay.",
+            history: "Royal summer visits by Queen María Cristina in the late 1800s turned San Sebastián into a Belle Époque resort.",
+            funFact: "The ornate seaside lamps along the promenade were designed by a local architect inspired by Art Nouveau lanterns.",
+            food: "Warm up with a cortado at a beachside kiosk before diving into the Old Town grid.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss2", name: "Plaza de la Constitución", tag: "Old Square", rating: "4.7",
+            lat: 43.3235, lng: -1.9851, visited: false, audio: "audio/san-sebastian-2.mp3",
+            script: "Look above the arches around Plaza de la Constitucion. Every balcony still carries a painted number from the days when this square doubled as the city bullring and those windows were sold as private viewing boxes. The whole plaza was rebuilt after the eighteen thirteen siege burned Old Town down. Every January, thousands of locals march in here for twenty-four straight hours of drumming during Tamborrada. On an ordinary afternoon, the arcades are just good shade and a fair excuse to order one Gilda skewer before moving on.",
+            menuHighlights: "Gilda Skewer · Vermouth on Tap",
+            tips: "Check the painted numbers above the arches; they mark old private viewing boxes.",
+            photo: "Shoot from the arcaded corner so the symmetry of the pastel facades frames the plaza.",
+            history: "Rebuilt after the 1813 siege, the square anchors the social rhythm of Parte Vieja.",
+            funFact: "Every January during Tamborrada, the square hosts a 24-hour drum festival.",
+            food: "Grab a classic anchovy, olive, and guindilla Gilda pintxo at a nearby counter.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss3", name: "Calle 31 de Agosto", tag: "Pintxo Lane", rating: "4.8",
+            lat: 43.3243, lng: -1.9859, visited: false, audio: "audio/san-sebastian-3.mp3",
+            script: "Calle Treinta y Uno de Agosto is named for the day in eighteen thirteen when allied troops liberated the city from Napoleon and accidentally burned almost every block of it to the ground. This was the one street left standing. Today it is wall-to-wall pintxo counters and narrow stone doorways. Do not load up a full plate at the first bar you see. Locals order one signature bite, take a crisp glass of txakoli or cider poured from shoulder height, and move three doors down before their feet get tired.",
+            menuHighlights: "Txuleta Pintxo · Cod Pil-Pil · Sidra",
+            tips: "Order one or two signature bites per bar rather than filling up at the first stop.",
+            photo: "Snap the glowing bar displays of stacked croquetas and skewers—ask permission first in tight rooms.",
+            history: "Named for the date of the 1813 fire, its survival gave it a place of honour in Basque memory.",
+            funFact: "Traditional cider is poured from high above the glass to aerate it before you drink immediately.",
+            food: "Pair a dry glass of txakoli with seared foie or grilled octopus.",
+            hydrationNote: "Stop for a cold txakoli or sparkling water at the bar."
+          },
+          {
+            id: "ss4", name: "Basilica of Santa María", tag: "Baroque Facade", rating: "4.7",
+            lat: 43.3248, lng: -1.9866, visited: false, audio: "audio/san-sebastian-4.mp3",
+            script: "Stand at the bottom of these steps and look up at the Basilica of Santa Maria. Finished in the mid seventeen hundreds under the green slope of Monte Urgull, its stone doorway is covered in ornate Baroque carving that catches the late-afternoon light like lace. Look straight back down Calle Mayor and the church lines up directly with the newer cathedral across town. On hot afternoons, the lane outside smells like fried squid and sunscreen. Step inside the doors for two minutes. It is cool, dim, and completely free.",
+            menuHighlights: "Espresso · Almond Tart",
+            tips: "Step just inside the doors for a quiet cool-down away from the bustling lanes.",
+            photo: "Frame the carved facade from the steps looking back down the narrow street.",
+            history: "Completed in the mid-18th century, it honours Saint Sebastian, the city's patron.",
+            funFact: "The Baroque stonework looks almost lace-like in late-afternoon side light.",
+            food: "Pick up a pastry from a bakery on the way toward the seawall.",
+            hydrationNote: ""
+          },
+          {
+            id: "ss5", name: "Paseo Nuevo Seawall", tag: "Atlantic Edge", rating: "4.8",
+            lat: 43.3269, lng: -1.9892, visited: false, audio: "audio/san-sebastian-5.mp3",
+            script: "Paseo Nuevo wraps around the base of Monte Urgull where the Atlantic stops pretending to be polite. Built to shelter the harbour entrance and link Old Town to the Kursaal side, the concrete seawall takes full winter swells head-on. Every few years, a wave clears the road entirely and turns parked cars into local news. Stay behind the painted wet-zone lines when the surf is up. Just along the rail sits Jorge Oteiza's dark steel sculpture, Empty Construction. On a calm evening, this is the cleanest air in town.",
+            menuHighlights: "Sea Breeze · Cold Water",
+            tips: "Watch for rogue waves on big swells—stay behind the wet-zone markings.",
+            photo: "Time your shot right after a wave hits the wall to catch the plume against the lighthouse.",
+            history: "Constructed to protect the harbour entrance and link the bay with the Kursaal side of town.",
+            funFact: "Jorge Oteiza's minimalist sculpture 'Empty Construction' sits right along this coastal stretch.",
+            food: "Head back into Gros or Parte Vieja for a final glass of wine or dinner.",
+            hydrationNote: ""
+          }
+        ]
+      },
+      {
         id: "istanbul-galata-karakoy",
         city: "Istanbul",
         stamp: { mascot: "cat", prop: "tea", scenery: "old-town", palette: "gold-navy", secretTitle: "Harbor Mosque Courtyard" },
         title: "Galata Backstreets & Karaköy Ferry",
         banner: "",
-        isDemo: false,
+        isDemo: true,
         mysteryPinIndex: 3,
         stops: [
           {
@@ -2941,6 +2945,77 @@
             funFact: "Seagulls routinely chase ferry passengers tossing bits of simit mid-crossing.",
             food: "Grab a hot tea from the ferry cabin kiosk for the crossing.",
             hydrationNote: ""
+          }
+        ]
+      },
+      {
+        id: "chisinau-brutalism-wine",
+        city: "Chișinău",
+        stamp: { mascot: "owl", prop: "wine", scenery: "old-town", palette: "terracotta-cream", secretTitle: "Little Prince Railing" },
+        title: "Brutalism, Boutiques & Wine",
+        banner: "banners/header-map.jpg",
+        isDemo: true,
+        mysteryPinIndex: 1,
+        stops: [
+          {
+            id: "c1", name: "Chișinău Water Tower", tag: "1892 Stone Tower", rating: "4.6",
+            lat: 47.0228, lng: 28.8211, visited: false, audio: "audio/chisinau-1.mp3",
+            script: "Alexander Bernardazzi designed this limestone water tower in eighteen ninety-two to keep Chișinău's early pipes under pressure. Earthquakes shook off its original wooden observation deck, so the city replaced it with a stout stone top and turned the whole shaft into the city history museum. The elevator inside is small enough to make strangers polite. Climb to the viewing gallery anyway. From twenty-two metres up, you see how much of Chișinău is actually trees punctuated by concrete roofs.",
+            menuHighlights: "Filter Coffee · Plăcintă",
+            tips: "Check opening hours before heading up the spiral stair and tiny lift to the viewing deck.",
+            photo: "Step across Alexei Mateevici Street to fit the full limestone tower and brick bands into frame.",
+            history: "Built in 1892 by city architect Alexander Bernardazzi as part of Chișinău's first municipal water system.",
+            funFact: "After retiring as a water tower, it briefly served as a fire lookout before becoming the City History Museum.",
+            food: "Pick up a warm cheese or sour-cherry plăcintă from a neighbourhood bakery nearby.",
+            hydrationNote: ""
+          },
+          {
+            id: "c2", name: "The Little Prince at Valea Morilor", tag: "Miniature Bronze", rating: "4.8",
+            lat: 47.0189, lng: 28.8143, visited: false, audio: "audio/chisinau-2.mp3",
+            script: "Walk along the wrought-iron fence above Valea Morilor lake and look closely at the posts. Most people stride straight past it checking their phone. Perched on one sphere is a bronze Little Prince barely eleven centimetres tall, placed there quietly by local sculptor Igor Udovitchenko in twenty eighteen. In winter, someone usually knits him a miniature scarf. The granite staircase below drops straight to the lakefront promenade. Take the view down to the water before heading back into town.",
+            menuHighlights: "Takeaway Espresso · Sparkling Water",
+            tips: "Scan the tops of the wrought-iron railing spheres along the upper terrace—he is easy to miss at first glance.",
+            photo: "Use portrait mode close to the railing so the lake and trees blur behind the tiny bronze figure.",
+            history: "Valea Morilor Park was dug out in the 1950s as a lakeside greenbelt and remains Chișinău's favourite evening loop.",
+            funFact: "At roughly 11 cm tall, it is one of the smallest public bronze monuments anywhere in Europe.",
+            food: "Grab a takeaway espresso from a park kiosk along the upper walkway.",
+            hydrationNote: ""
+          },
+          {
+            id: "c3", name: "Alina Bradu Showroom", tag: "Moldovan Design", rating: "4.7",
+            lat: 47.0216, lng: 28.8315, visited: false, audio: "audio/chisinau-3.mp3",
+            script: "Chișinău gets tagged for gray Soviet blocks, yet a few streets off the main boulevard sit independent studios turning centuries-old Moldovan embroidery into clean modern tailoring. Alina Bradu's showroom takes traditional geometric ie motifs off museum walls and puts them onto sharp linen coats and everyday dresses. There is no souvenir-shop hard sell inside. Browse the stitching up close and see how local designers keep folk patterns working without turning them into costume.",
+            menuHighlights: "Flat White · Local Herbal Tea",
+            tips: "Look closely at the embroidered cuffs and collars—many motifs draw directly from regional Moldovan textiles.",
+            photo: "Capture the bright showroom window display against the quieter historic street outside.",
+            history: "Moldova's contemporary fashion scene grew out of local ateliers reclaiming traditional hand-embroidery for daily wear.",
+            funFact: "Traditional Moldovan ie blouses are recognised by UNESCO as part of shared regional cultural heritage.",
+            food: "Stop at a specialty coffee roaster along Vlaicu Pârcălab Street a block away.",
+            hydrationNote: "Good midpoint for a glass of water or specialty coffee in the city centre."
+          },
+          {
+            id: "c4", name: "Chișinău State Circus", tag: "Soviet Brutalism", rating: "4.5",
+            lat: 47.0363, lng: 28.8473, visited: false, audio: "audio/chisinau-4.mp3",
+            script: "Cross the ridge north of the centre and you hit the Chișinău State Circus. Finished in nineteen eighty-one, it was built to seat nearly two thousand people under a ribbed concrete crown, with two leaping clown sculptures bolted above the entrance. The main arena went dark in two thousand four and sat quiet for years while debates over restoration dragged on. Stand back on the plaza and take in the geometry. Few buildings capture late-Soviet ambition and stubborn survival better than this concrete drum.",
+            menuHighlights: "Cold Mineral Water · Kvass",
+            tips: "Walk the wide apron in front of the main doors to appreciate the ribbed roofline and modernist reliefs.",
+            photo: "Shoot straight on from the lower steps so the leaping clown figures sit centred above the glass lobby.",
+            history: "Opened in 1981 to designs by architect Semion Shoikhet, once considered one of the finest circus halls in the USSR.",
+            funFact: "Even while the grand arena awaited full restoration, a smaller 300-seat hall inside reopened for performances.",
+            food: "Grab a cold bottle of local mineral water before heading back down toward the wine bars.",
+            hydrationNote: ""
+          },
+          {
+            id: "c5", name: "Carpe Diem Wine Bar", tag: "Moldovan Wine", rating: "4.9",
+            lat: 47.0268, lng: 28.8351, visited: false, audio: "audio/chisinau-5.mp3",
+            script: "End the walk at Carpe Diem, one of the rooms that taught visitors Moldova makes far more than bulk exports. Behind the counter are shelves of small-batch local producers working with indigenous grapes you rarely see on foreign lists. Skip the familiar Cabernet and ask for a glass of Fetească Neagră or crisp Fetească Regală. The staff actually know the winemakers by name and pour without lecture. Pull up a stool, order a plate of local cheese, and let the walk settle.",
+            menuHighlights: "Fetească Neagră · Rară Neagră · Local Cheese Board",
+            tips: "Ask for a tasting flight of native Moldovan varietals—Fetească Albă, Fetească Regală, and Rară Neagră.",
+            photo: "Snap the backlit bottle wall and a ruby pour of Fetească Neagră at the tasting counter.",
+            history: "Moldova has one of the oldest continuous winemaking traditions in Europe, anchored by small independent wineries.",
+            funFact: "Carpe Diem also bottles its own acclaimed small-batch wines alongside dozens of family-run Moldovan estates.",
+            food: "Pair a glass of dry Fetească Neagră with brânză sheep's cheese and walnut preserves.",
+            hydrationNote: "Alternate each tasting pour with a glass of cold sparkling water."
           }
         ]
       }
@@ -3306,11 +3381,9 @@
         const isCompleted = pct === 100;
         const cardThemeClass = isCompleted ? "dark-card" : "light-card";
 
-        const statusBadge = trip.isDemo
-          ? "✓ Demo complete"
-          : isCompleted
-            ? "✓ Earned on foot"
-            : `${visitedCount}/${total} visited`;
+        const statusBadge = isCompleted
+          ? (trip.isDemo ? "✓ Demo complete" : "✓ Earned on foot")
+          : (trip.isDemo ? `🎧 Demo · ${visitedCount}/${total}` : `${visitedCount}/${total} visited`);
 
         const safeTripId = escapeHtml(trip.id);
         const safeCity = escapeHtml(trip.city);
@@ -5617,7 +5690,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v59",
+          version: "v60",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,

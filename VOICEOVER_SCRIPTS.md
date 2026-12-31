@@ -71,35 +71,6 @@ Walk a few metres off Shinjuku's loudest intersection and you hit Hanazono Shrin
 
 ---
 
-## San Sebastián — Parte Vieja Pintxos & Bay Walk (`san-sebastian-pintxos`)
-
-### ss1 — La Concha Promenade
-**File:** `audio/san-sebastian-1.mp3`
-
-This white iron railing curving around La Concha Bay is where Queen Maria Cristina brought the Spanish royal court every summer in the late eighteen hundreds. The royalty left, the Belle Epoque lamps stayed, and the bay kept its shape around Santa Clara Island. In July and August, finding three square feet of dry sand at high tide becomes a quiet contact sport. Walk the upper promenade when the tide is in, or drop down to the wet shoreline at low water. Even locals still stop to look out here.
-
-### ss2 — Plaza de la Constitución
-**File:** `audio/san-sebastian-2.mp3`
-
-Look above the arches around Plaza de la Constitucion. Every balcony still carries a painted number from the days when this square doubled as the city bullring and those windows were sold as private viewing boxes. The whole plaza was rebuilt after the eighteen thirteen siege burned Old Town down. Every January, thousands of locals march in here for twenty-four straight hours of drumming during Tamborrada. On an ordinary afternoon, the arcades are just good shade and a fair excuse to order one Gilda skewer before moving on.
-
-### ss3 — Calle 31 de Agosto
-**File:** `audio/san-sebastian-3.mp3`
-
-Calle Treinta y Uno de Agosto is named for the day in eighteen thirteen when allied troops liberated the city from Napoleon and accidentally burned almost every block of it to the ground. This was the one street left standing. Today it is wall-to-wall pintxo counters and narrow stone doorways. Do not load up a full plate at the first bar you see. Locals order one signature bite, take a crisp glass of txakoli or cider poured from shoulder height, and move three doors down before their feet get tired.
-
-### ss4 — Basilica of Santa María
-**File:** `audio/san-sebastian-4.mp3`
-
-Stand at the bottom of these steps and look up at the Basilica of Santa Maria. Finished in the mid seventeen hundreds under the green slope of Monte Urgull, its stone doorway is covered in ornate Baroque carving that catches the late-afternoon light like lace. Look straight back down Calle Mayor and the church lines up directly with the newer cathedral across town. On hot afternoons, the lane outside smells like fried squid and sunscreen. Step inside the doors for two minutes. It is cool, dim, and completely free.
-
-### ss5 — Paseo Nuevo Seawall
-**File:** `audio/san-sebastian-5.mp3`
-
-Paseo Nuevo wraps around the base of Monte Urgull where the Atlantic stops pretending to be polite. Built to shelter the harbour entrance and link Old Town to the Kursaal side, the concrete seawall takes full winter swells head-on. Every few years, a wave clears the road entirely and turns parked cars into local news. Stay behind the painted wet-zone lines when the surf is up. Just along the rail sits Jorge Oteiza's dark steel sculpture, Empty Construction. On a calm evening, this is the cleanest air in town.
-
----
-
 ## Kyoto — Kyoto B-Spot & Hidden Lanes Walk (`kyoto-higashiyama`)
 
 ### k1 — Yasaka Pagoda (Hōkan-ji)
@@ -129,6 +100,35 @@ Pontocho is a narrow pedestrian lane parallel to the Kamo River. It has been an 
 
 ---
 
+## San Sebastián — Parte Vieja Pintxos & Bay Walk (`san-sebastian-pintxos`)
+
+### ss1 — La Concha Promenade
+**File:** `audio/san-sebastian-1.mp3`
+
+This white iron railing curving around La Concha Bay is where Queen Maria Cristina brought the Spanish royal court every summer in the late eighteen hundreds. The royalty left, the Belle Epoque lamps stayed, and the bay kept its shape around Santa Clara Island. In July and August, finding three square feet of dry sand at high tide becomes a quiet contact sport. Walk the upper promenade when the tide is in, or drop down to the wet shoreline at low water. Even locals still stop to look out here.
+
+### ss2 — Plaza de la Constitución
+**File:** `audio/san-sebastian-2.mp3`
+
+Look above the arches around Plaza de la Constitucion. Every balcony still carries a painted number from the days when this square doubled as the city bullring and those windows were sold as private viewing boxes. The whole plaza was rebuilt after the eighteen thirteen siege burned Old Town down. Every January, thousands of locals march in here for twenty-four straight hours of drumming during Tamborrada. On an ordinary afternoon, the arcades are just good shade and a fair excuse to order one Gilda skewer before moving on.
+
+### ss3 — Calle 31 de Agosto
+**File:** `audio/san-sebastian-3.mp3`
+
+Calle Treinta y Uno de Agosto is named for the day in eighteen thirteen when allied troops liberated the city from Napoleon and accidentally burned almost every block of it to the ground. This was the one street left standing. Today it is wall-to-wall pintxo counters and narrow stone doorways. Do not load up a full plate at the first bar you see. Locals order one signature bite, take a crisp glass of txakoli or cider poured from shoulder height, and move three doors down before their feet get tired.
+
+### ss4 — Basilica of Santa María
+**File:** `audio/san-sebastian-4.mp3`
+
+Stand at the bottom of these steps and look up at the Basilica of Santa Maria. Finished in the mid seventeen hundreds under the green slope of Monte Urgull, its stone doorway is covered in ornate Baroque carving that catches the late-afternoon light like lace. Look straight back down Calle Mayor and the church lines up directly with the newer cathedral across town. On hot afternoons, the lane outside smells like fried squid and sunscreen. Step inside the doors for two minutes. It is cool, dim, and completely free.
+
+### ss5 — Paseo Nuevo Seawall
+**File:** `audio/san-sebastian-5.mp3`
+
+Paseo Nuevo wraps around the base of Monte Urgull where the Atlantic stops pretending to be polite. Built to shelter the harbour entrance and link Old Town to the Kursaal side, the concrete seawall takes full winter swells head-on. Every few years, a wave clears the road entirely and turns parked cars into local news. Stay behind the painted wet-zone lines when the surf is up. Just along the rail sits Jorge Oteiza's dark steel sculpture, Empty Construction. On a calm evening, this is the cleanest air in town.
+
+---
+
 ## Istanbul — Galata Backstreets & Karaköy Ferry (`istanbul-galata-karakoy`)
 
 ### i1 — Galata Tower Square
@@ -155,3 +155,32 @@ Mimar Sinan, the empire's chief architect, finished this mosque in fifteen eight
 **File:** `audio/istanbul-5.mp3`
 
 Commuter ferries have stitched Istanbul's European and Asian shores together from piers like this since the eighteen fifties. For the price of a bus ticket, you cross between two continents in twenty minutes while office workers nap through the skyline. Have your transit card ready before the turnstiles, because the ferry crews close the gangplank with zero sentimentality. Once aboard, grab a small paper cup of hot tea from the cabin kiosk and sit outside. The seagulls follow the wake closely enough to catch tossed bread mid-air.
+
+---
+
+## Chișinău — Brutalism, Boutiques & Wine (`chisinau-brutalism-wine`)
+
+### c1 — Chișinău Water Tower
+**File:** `audio/chisinau-1.mp3`
+
+Alexander Bernardazzi designed this limestone water tower in eighteen ninety-two to keep Chișinău's early pipes under pressure. Earthquakes shook off its original wooden observation deck, so the city replaced it with a stout stone top and turned the whole shaft into the city history museum. The elevator inside is small enough to make strangers polite. Climb to the viewing gallery anyway. From twenty-two metres up, you see how much of Chișinău is actually trees punctuated by concrete roofs.
+
+### c2 — The Little Prince at Valea Morilor
+**File:** `audio/chisinau-2.mp3`
+
+Walk along the wrought-iron fence above Valea Morilor lake and look closely at the posts. Most people stride straight past it checking their phone. Perched on one sphere is a bronze Little Prince barely eleven centimetres tall, placed there quietly by local sculptor Igor Udovitchenko in twenty eighteen. In winter, someone usually knits him a miniature scarf. The granite staircase below drops straight to the lakefront promenade. Take the view down to the water before heading back into town.
+
+### c3 — Alina Bradu Showroom
+**File:** `audio/chisinau-3.mp3`
+
+Chișinău gets tagged for gray Soviet blocks, yet a few streets off the main boulevard sit independent studios turning centuries-old Moldovan embroidery into clean modern tailoring. Alina Bradu's showroom takes traditional geometric ie motifs off museum walls and puts them onto sharp linen coats and everyday dresses. There is no souvenir-shop hard sell inside. Browse the stitching up close and see how local designers keep folk patterns working without turning them into costume.
+
+### c4 — Chișinău State Circus
+**File:** `audio/chisinau-4.mp3`
+
+Cross the ridge north of the centre and you hit the Chișinău State Circus. Finished in nineteen eighty-one, it was built to seat nearly two thousand people under a ribbed concrete crown, with two leaping clown sculptures bolted above the entrance. The main arena went dark in two thousand four and sat quiet for years while debates over restoration dragged on. Stand back on the plaza and take in the geometry. Few buildings capture late-Soviet ambition and stubborn survival better than this concrete drum.
+
+### c5 — Carpe Diem Wine Bar
+**File:** `audio/chisinau-5.mp3`
+
+End the walk at Carpe Diem, one of the rooms that taught visitors Moldova makes far more than bulk exports. Behind the counter are shelves of small-batch local producers working with indigenous grapes you rarely see on foreign lists. Skip the familiar Cabernet and ask for a glass of Fetească Neagră or crisp Fetească Regală. The staff actually know the winemakers by name and pour without lecture. Pull up a stool, order a plate of local cheese, and let the walk settle.
