@@ -13,7 +13,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 
 ## Repository Map
 
-- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v61`).
+- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v62`).
 - `sw.js` — Service Worker handling precaching (`CACHE_NAME`), map tile caching (`TILE_CACHE`), on-demand MP3 caching (`AUDIO_CACHE`), and offline fetch strategies.
 - `manifest.json` — PWA web app manifest (`start_url: "./index.html"`, standalone display, 512×512 icon).
 - `icon.png` — 512×512 app icon, header badge, and completion medal centerpiece.
@@ -36,11 +36,11 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 - **Stamp Book (Identity 1 — `#stampAlbumModal`):**
   - 3×5 paginated, touch-swipeable grid of procedurally generated scalloped gold-foil SVG medallions (`inferStampSpec`, `renderCollectibleStampSVG`).
   - Two stamps per walk: **Walk Completion** (100% stops visited) and **Hidden Mystery** (`mysteryPinIndex`, unlocks with Web Audio chime + `#stampCeremonyModal`).
-  - Supports Stamp Inspector and Canvas PNG **Save Stamp Card** export.
+  - Supports Stamp Inspector and 2× HiDPI Canvas PNG **Save** / **Share** export (`shareOrDownloadPngBlob`).
 - **Polaroid Trip Journal (Identity 2 — `#journalModal`):**
-  - Handwritten `Caveat`-styled ruled notes per visited stop, postmark date badges, and rotated washi-taped Polaroids.
+  - One unified journal page per walk (keyed by `trip.id`, with automatic `migrateJournalMetaToWalks` migration from legacy per-stop entries), showing earned walk/mystery stamps at top, handwritten `Caveat`-styled ruled notes, postmark date badge, and rotated washi-taped Polaroids.
   - Dual photo capture: **Snap & Auto-Save** (`capture="environment"`, downloads original + compresses ≤800px JPEG into IndexedDB) and **Pick from Gallery**.
-  - Supports Lightbox + Canvas **Save Framed Polaroid** PNG export and `.txt` keepsake export.
+  - Supports Lightbox + 2× HiDPI Canvas PNG sharing/saving for individual framed Polaroids and full vertical walk journal keepsakes, plus `.txt` keepsake export.
 - **JSON Trip Pack & Magic Link Structure:**
   - Accepts pasted JSON, `.json` files, clipboard text, and URL hash Magic Links (`#packz=` deflate-raw compressed or `#pack=` base64url).
   - Trip schema: `{ id, city, title, banner?, isDemo?, completedDate?, mysteryPinIndex?, stamp?: { mascot, prop, scenery, palette, secretTitle }, stops: [{ id, name, tag?, rating?, lat, lng, visited?, visitedDate?, audio?, script, menuHighlights?, tips?, photo?, history?, funFact?, food?, hydrationNote? }] }`.
@@ -55,7 +55,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
   - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed_v44`, `pocketlore_install_dismissed_v59`.
   - `IndexedDB`: `pocketlore_idb_v55` (object store `polaroids`) — Polaroid data URLs belong in IndexedDB, never in `localStorage`.
 - **Service Worker (`sw.js`):**
-  - `CACHE_NAME` is currently `pocketlore-v61` (keep aligned with the UI version pill and backup version in `index.html`).
+  - `CACHE_NAME` is currently `pocketlore-v62` (keep aligned with the UI version pill and backup version in `index.html`).
   - `TILE_CACHE` (`pocketlore-tiles-v55`) and `AUDIO_CACHE` (`pocketlore-audio-v2`) are intentionally decoupled from `CACHE_NAME` so app shell updates do not wipe saved offline map tiles or cached MP3s; `verifyTripTilesInCache()` reconciles `pocketlore_offline_maps_v53` against Cache Storage if tiles are cleared manually.
   - Fetch strategies: Network-first for HTML navigations (`res.ok` only, with offline `./index.html` fallback), Cache-first on-demand into `AUDIO_CACHE` with HTTP `Range` (`206 Partial Content`) support for `.mp3` audio, Cache-first for map tiles (Esri/Carto/OSM) and Google Fonts, Stale-While-Revalidate for static assets.
 - **Paths:** Always use relative paths (`./...` or `banners/...`) so the app works from a GitHub Pages repository subpath (e.g., `/pocketlore/`).

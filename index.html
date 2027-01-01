@@ -925,6 +925,106 @@
       position: absolute;
       inset: -7px;
     }
+    .share-photo-btn {
+      position: absolute;
+      top: -8px; left: -8px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      background: var(--navy);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+    .share-photo-btn::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+    }
+    .journal-stamps-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 8px 0 10px;
+      padding: 8px 10px;
+      background: #fbf3df;
+      border: 1px dashed #d4be91;
+      border-radius: 12px;
+    }
+    .journal-stamp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fffdf7;
+      border: 1px solid #e2cf9f;
+      border-radius: 10px;
+      padding: 4px 10px 4px 5px;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    .journal-stamp-chip svg {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 4px rgba(45, 30, 10, 0.2));
+    }
+    .journal-stamp-chip-info {
+      min-width: 0;
+      text-align: left;
+    }
+    .journal-stamp-chip-kicker {
+      font-size: 9.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--crimson);
+    }
+    .journal-stamp-chip-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #2b2112;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+    }
+    .journal-stamp-empty {
+      margin: 6px 0 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #8a7552;
+    }
+    .journal-sheet-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #e2d3b2;
+    }
+    .journal-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: var(--navy);
+      color: #fde68a;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     .photo-action-col {
       display: flex;
       flex-direction: column;
@@ -1790,8 +1890,9 @@
     <div class="lightbox-card" onclick="event.stopPropagation()">
       <img id="lightboxImg" src="" alt="Snapshot" />
       <div id="lightboxCaption" class="lightbox-caption"></div>
-      <div class="lightbox-actions">
-        <button class="pill-btn stamp-pill" onclick="downloadFramedPolaroid()">⬇ Save Framed Polaroid</button>
+      <div class="lightbox-actions" style="flex-wrap:wrap;">
+        <button class="pill-btn journal-pill" onclick="shareLightboxPolaroid()">📤 Share Polaroid</button>
+        <button class="pill-btn stamp-pill" onclick="downloadFramedPolaroid()">⬇ Save Framed</button>
         <button class="pill-btn" onclick="document.getElementById('polaroidLightbox').classList.remove('open')">Close</button>
       </div>
     </div>
@@ -1806,7 +1907,7 @@
       <div id="stampInspectHint" class="stamp-inspect-hint"></div>
       <div class="lightbox-actions" style="flex-wrap:wrap;">
         <button id="saveStampCardBtn" class="pill-btn stamp-pill" onclick="downloadStampCard()">⬇ Save Stamp Card</button>
-        <button id="shareStampCardBtn" class="pill-btn journal-pill" onclick="shareCurrentStamp()">📤 Share</button>
+        <button id="shareStampCardBtn" class="pill-btn journal-pill" onclick="shareCurrentStamp()">📤 Share PNG</button>
         <button class="pill-btn" onclick="document.getElementById('stampInspectModal').classList.remove('open')">Close</button>
       </div>
     </div>
@@ -1821,8 +1922,9 @@
       <div id="stampCeremonyPostmark" class="stamp-ceremony-postmark">POCKETLORE POSTAL · EARNED ON FOOT</div>
       <div id="stampCeremonySub" class="stamp-inspect-hint"></div>
       <div class="lightbox-actions" style="flex-wrap:wrap;">
+        <button class="pill-btn journal-pill" onclick="shareCeremonyStampCard()">📤 Share PNG</button>
         <button class="pill-btn stamp-pill" onclick="downloadCeremonyStampCard()">⬇ Save Card</button>
-        <button class="pill-btn journal-pill" onclick="document.getElementById('stampCeremonyModal').classList.remove('open'); openStampAlbumModal();">Stamp Book</button>
+        <button class="pill-btn" onclick="document.getElementById('stampCeremonyModal').classList.remove('open'); openStampAlbumModal();">Stamp Book</button>
         <button class="pill-btn" onclick="document.getElementById('stampCeremonyModal').classList.remove('open')">Keep Walking</button>
       </div>
     </div>
@@ -2121,7 +2223,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v61</span>
+        <span class="version-pill" style="margin-left:0;">v62</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -3187,8 +3289,68 @@
       return Array.from(merged.values());
     }
 
+    function migrateJournalMetaToWalks(rawMeta, tripList) {
+      const source = (rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta)) ? rawMeta : {};
+      const migrated = {};
+      Object.keys(source).forEach(k => {
+        const entry = source[k] || {};
+        migrated[k] = {
+          note: typeof entry.note === "string" ? entry.note : "",
+          photos: Array.isArray(entry.photos) ? [...entry.photos] : []
+        };
+      });
+
+      let changed = false;
+      (tripList || []).forEach(trip => {
+        if (!trip || !trip.id || !Array.isArray(trip.stops)) return;
+        const legacyEntries = [];
+        trip.stops.forEach(stop => {
+          if (!stop || !stop.id || stop.id === trip.id) return;
+          const legacy = migrated[stop.id];
+          if (legacy) {
+            legacyEntries.push({ stop, entry: legacy });
+          }
+        });
+        if (!legacyEntries.length) return;
+
+        const existingWalk = migrated[trip.id] || { note: "", photos: [] };
+        const noteParts = [];
+        const baseNote = (existingWalk.note || "").trim();
+        if (baseNote) noteParts.push(baseNote);
+
+        const nonEmptyLegacyNotes = legacyEntries
+          .map(x => ({ name: x.stop.name || "", note: (x.entry.note || "").trim() }))
+          .filter(x => x.note);
+
+        nonEmptyLegacyNotes.forEach(({ name, note }) => {
+          const line = (nonEmptyLegacyNotes.length > 1 || baseNote) && name && !note.startsWith(name)
+            ? `${name}: ${note}`
+            : note;
+          if (!noteParts.includes(line)) noteParts.push(line);
+        });
+
+        const photoSet = new Set(existingWalk.photos || []);
+        legacyEntries.forEach(({ entry }) => {
+          (entry.photos || []).forEach(ref => { if (ref) photoSet.add(ref); });
+        });
+
+        migrated[trip.id] = {
+          note: noteParts.join("\n"),
+          photos: Array.from(photoSet)
+        };
+
+        legacyEntries.forEach(({ stop }) => { delete migrated[stop.id]; });
+        changed = true;
+      });
+
+      return { meta: migrated, changed };
+    }
+
     let trips = loadAndMergeTrips();
-    let journalMeta = JSON.parse(localStorage.getItem(JOURNAL_KEY) || "{}");
+    let journalMeta = migrateJournalMetaToWalks(
+      JSON.parse(localStorage.getItem(JOURNAL_KEY) || "{}"),
+      trips
+    ).meta;
     let selectedCity = "ALL";
     let activeTripId = null;
     let isReversed = false;
@@ -3651,63 +3813,297 @@
       document.getElementById("stampCeremonyModal").classList.add("open");
     }
 
-    function downloadCeremonyStampCard() {
+    // ============================================================
+    // OFFSCREEN CANVAS PNG HELPERS & PNG-ONLY WEB SHARE
+    // ============================================================
+    function loadImageSafe(src) {
+      return new Promise((resolve, reject) => {
+        if (!src) { reject(new Error("Empty image source")); return; }
+        const img = new Image();
+        if (!src.startsWith("data:") && !src.startsWith("blob:")) {
+          img.crossOrigin = "anonymous";
+        }
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Image load failed"));
+        img.src = src;
+      });
+    }
+
+    function loadSvgImage(svgMarkup) {
+      const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+      return loadImageSafe(src);
+    }
+
+    function canvasToPngBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error("Canvas PNG encoding failed"));
+          }, "image/png");
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const lines = [];
+      const paragraphs = String(text || "").split(/\r?\n/);
+      paragraphs.forEach(para => {
+        const words = para.split(/\s+/).filter(Boolean);
+        if (!words.length) {
+          lines.push("");
+          return;
+        }
+        let line = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = `${line} ${words[i]}`;
+          if (ctx.measureText(test).width <= maxWidth) {
+            line = test;
+          } else {
+            lines.push(line);
+            line = words[i];
+          }
+        }
+        lines.push(line);
+      });
+      return lines;
+    }
+
+    function drawImageCover(ctx, img, x, y, w, h) {
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const scale = Math.max(w / iw, h / ih);
+      const sw = w / scale;
+      const sh = h / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function triggerPngDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      revokeLater(url);
+    }
+
+    async function shareOrDownloadPngBlob(blob, filename, shareTitle, fallbackIcon = "🖼️", fallbackTitle = "Image Saved", fallbackMsg = "Saved PNG image to your Downloads / Photos.") {
+      let file = null;
+      try {
+        if (typeof File === "function") {
+          file = new File([blob], filename, { type: "image/png" });
+        }
+      } catch (e) {}
+
+      if (
+        file &&
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function"
+      ) {
+        try {
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: shareTitle });
+            return "shared";
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return "cancelled";
+          // Non-abort share error falls through to direct PNG download
+        }
+      }
+
+      triggerPngDownload(blob, filename);
+      showAppToast(fallbackIcon, fallbackTitle, fallbackMsg);
+      return "downloaded";
+    }
+
+    function slugifyFilename(val, fallback = "pocketlore") {
+      const s = String(val || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 36);
+      return s || fallback;
+    }
+
+    async function renderStampCardBlob(svgSourceOrEl, stampMeta) {
+      const svgMarkup = typeof svgSourceOrEl === "string"
+        ? svgSourceOrEl
+        : new XMLSerializer().serializeToString(svgSourceOrEl);
+      const img = await loadSvgImage(svgMarkup);
+
+      const scale = 2;
+      const W = 520;
+      const H = 640;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#fdf8ec";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#6b4423";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+      ctx.strokeStyle = "#d4b47a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, W - 48, H - 48);
+
+      ctx.drawImage(img, 100, 62, 320, 320);
+
+      ctx.fillStyle = "#2b2112";
+      ctx.font = "800 28px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText((stampMeta.city || "WALK").toUpperCase(), W / 2, 434);
+
+      ctx.fillStyle = "#5c4314";
+      ctx.font = "700 20px Georgia, serif";
+      const titleLines = wrapCanvasLines(ctx, stampMeta.title || "", W - 88).slice(0, 2);
+      titleLines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, 470 + i * 25);
+      });
+
+      const metaY = titleLines.length > 1 ? 532 : 514;
+      ctx.fillStyle = "#9e2a2b";
+      ctx.font = "700 17px system-ui, sans-serif";
+      ctx.fillText(`STAMP #${stampMeta.num || "01"} · ${stampMeta.date || "EARNED ON FOOT"}`, W / 2, metaY);
+
+      ctx.fillStyle = "#8a7552";
+      ctx.font = "700 13.5px system-ui, sans-serif";
+      ctx.fillText("POCKETLORE · EARNED ON FOOT", W / 2, 588);
+
+      return await canvasToPngBlob(canvas);
+    }
+
+    async function renderStampBookCardBlob() {
+      const items = buildStampItems();
+      const unlocked = items.filter(s => s.unlocked);
+      const display = unlocked.length ? unlocked : items.slice(0, 6);
+      const cols = Math.min(3, Math.max(1, display.length));
+      const rows = Math.ceil(display.length / cols);
+
+      const scale = 2;
+      const W = 720;
+      const headerH = 148;
+      const cellW = 200;
+      const cellH = 216;
+      const gridTop = headerH + 14;
+      const footerH = 68;
+      const H = gridTop + rows * cellH + footerH;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#fdf8ec";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#6b4423";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+      ctx.strokeStyle = "#d4b47a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#9e2a2b";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillText("POCKETLORE PASSPORT", W / 2, 62);
+
+      ctx.fillStyle = "#2b2112";
+      ctx.font = "800 32px Georgia, serif";
+      ctx.fillText("Stamp Book", W / 2, 102);
+
+      ctx.fillStyle = "#6e5b3b";
+      ctx.font = "700 15px system-ui, sans-serif";
+      const walkUnlocked = unlocked.filter(s => s.type === "walk").length;
+      const secretUnlocked = unlocked.filter(s => s.type === "mystery").length;
+      ctx.fillText(
+        unlocked.length
+          ? `${unlocked.length}/${items.length} Earned · ${walkUnlocked} Walks · ${secretUnlocked} Secrets`
+          : `0/${items.length} Earned · Walk on foot to ink your medallions`,
+        W / 2,
+        130
+      );
+
+      const loadedImgs = await Promise.all(
+        display.map((st, idx) => loadSvgImage(renderCollectibleStampSVG(st, `bookshare-${idx}`)))
+      );
+
+      const gridW = cols * cellW;
+      const startX = (W - gridW) / 2;
+      display.forEach((st, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const cx = startX + col * cellW + cellW / 2;
+        const cy = gridTop + row * cellH;
+        ctx.drawImage(loadedImgs[idx], cx - 68, cy + 6, 136, 136);
+
+        ctx.fillStyle = "#2b2112";
+        ctx.font = "700 13px Georgia, serif";
+        const label = (st.title || "").length > 24 ? `${st.title.slice(0, 23)}…` : (st.title || "");
+        ctx.fillText(label, cx, cy + 164);
+
+        ctx.fillStyle = "#8a7552";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(`${(st.city || "").toUpperCase()} · ${st.date || ""}`, cx, cy + 183);
+      });
+
+      ctx.fillStyle = "#8a7552";
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.fillText("POCKETLORE · EARNED ON FOOT", W / 2, H - 36);
+
+      return await canvasToPngBlob(canvas);
+    }
+
+    async function downloadCeremonyStampCard() {
       if (!currentCeremonyStamp) return;
       currentInspectedStamp = { ...currentCeremonyStamp, num: currentCeremonyStamp.num || "NEW" };
       const svgEl = document.querySelector("#stampCeremonySvg svg");
       if (!svgEl) return;
-      exportStampSvgToPng(svgEl, currentInspectedStamp);
+      await exportStampSvgToPng(svgEl, currentInspectedStamp);
     }
 
-    function exportStampSvgToPng(svgEl, stampMeta) {
-      const svgData = new XMLSerializer().serializeToString(svgEl);
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 520;
-        canvas.height = 640;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fdf8ec";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "#6b4423";
-        ctx.lineWidth = 10;
-        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
-        ctx.strokeStyle = "#d4b47a";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+    async function shareCeremonyStampCard() {
+      if (!currentCeremonyStamp) return;
+      const meta = { ...currentCeremonyStamp, num: currentCeremonyStamp.num || "NEW" };
+      const svgEl = document.querySelector("#stampCeremonySvg svg");
+      if (!svgEl) return;
+      try {
+        const blob = await renderStampCardBlob(svgEl, meta);
+        const slug = slugifyFilename(meta.city || meta.title, "walk");
+        await shareOrDownloadPngBlob(
+          blob,
+          `pocketlore-stamp-${slug}.png`,
+          `${meta.title} — PocketLore Stamp`,
+          "🏅",
+          "Stamp PNG Ready",
+          "Saved your high-DPI collectible stamp PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not render stamp image.");
+      }
+    }
 
-        ctx.drawImage(img, 100, 68, 320, 320);
-
-        ctx.fillStyle = "#2b2112";
-        ctx.font = "800 28px Georgia, serif";
-        ctx.textAlign = "center";
-        ctx.fillText((stampMeta.city || "WALK").toUpperCase(), 260, 442);
-
-        ctx.fillStyle = "#5c4314";
-        ctx.font = "700 20px Georgia, serif";
-        ctx.fillText((stampMeta.title || "").slice(0, 34), 260, 480);
-
-        ctx.fillStyle = "#9e2a2b";
-        ctx.font = "700 18px system-ui, sans-serif";
-        ctx.fillText(`STAMP #${stampMeta.num || "01"} · ${stampMeta.date || "EARNED ON FOOT"}`, 260, 522);
-
-        ctx.fillStyle = "#8a7552";
-        ctx.font = "700 14px system-ui, sans-serif";
-        ctx.fillText("POCKETLORE · EARNED ON FOOT", 260, 578);
-
-        canvas.toBlob(blob => {
-          if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          const slug = (stampMeta.city || "walk").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-          a.download = `PocketLore-Stamp-${slug}-${stampMeta.num || "card"}.png`;
-          a.click();
-          revokeLater(url);
-          showAppToast("🏅", "Stamp Card Saved", "Saved collectible stamp card to your Downloads / Photos.");
-        }, "image/png");
-      };
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgData);
+    async function exportStampSvgToPng(svgEl, stampMeta) {
+      try {
+        const blob = await renderStampCardBlob(svgEl, stampMeta);
+        const slug = slugifyFilename(stampMeta.city || "walk", "walk");
+        triggerPngDownload(blob, `pocketlore-stamp-${slug}-${stampMeta.num || "card"}.png`);
+        showAppToast("🏅", "Stamp Card Saved", "Saved collectible stamp card to your Downloads / Photos.");
+      } catch (e) {
+        showAppToast("⚠️", "Save Issue", "Could not render stamp card image.");
+      }
     }
 
     function inspectStamp(absIdx) {
@@ -3723,8 +4119,8 @@
       const shareBtn = document.getElementById("shareStampCardBtn");
       if (st.unlocked) {
         hintEl.textContent = st.type === "mystery"
-          ? "✨ Secret pin discovered on foot! Save this collectible stamp card to your photos."
-          : "🏅 Earned on foot. Save this collectible stamp card as a keepsake.";
+          ? "✨ Secret pin discovered on foot! Save or share this collectible stamp card as a PNG."
+          : "🏅 Earned on foot. Save or share this collectible stamp card as a PNG keepsake.";
         saveBtn.style.display = "inline-flex";
         if (shareBtn) shareBtn.style.display = "inline-flex";
       } else {
@@ -3744,38 +4140,43 @@
       exportStampSvgToPng(svgEl, currentInspectedStamp);
     }
 
-    function shareStampBook() {
-      const items = buildStampItems();
-      const unlocked = items.filter(s => s.unlocked);
-      const walkUnlocked = unlocked.filter(s => s.type === "walk").length;
-      const secretUnlocked = unlocked.filter(s => s.type === "mystery").length;
-      const cities = Array.from(new Set(unlocked.map(s => s.city).filter(Boolean)));
-      const cityList = cities.length ? ` across ${cities.join(", ")}` : "";
-      const summary = unlocked.length
-        ? `My PocketLore Stamp Book: ${unlocked.length}/${items.length} stamps earned on foot (${walkUnlocked} walk, ${secretUnlocked} secret)${cityList}.`
-        : `Exploring offline GPS audio walking tours on PocketLore — earn collectible stamps on foot.`;
-      const appUrl = `${location.origin}${location.pathname}`;
-      return nativeShareOrCopy({
-        title: "PocketLore Stamp Book",
-        text: summary,
-        url: appUrl,
-        copiedTitle: "Stamp Book Summary Copied",
-        copiedMsg: "Copied your Stamp Book stats & PocketLore link to paste anywhere."
-      });
+    async function shareStampBook() {
+      try {
+        const blob = await renderStampBookCardBlob();
+        return await shareOrDownloadPngBlob(
+          blob,
+          "pocketlore-stamp-book.png",
+          "PocketLore Stamp Book",
+          "🏅",
+          "Stamp Book PNG Saved",
+          "Saved your Stamp Book showcase PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not generate Stamp Book image.");
+        return "failed";
+      }
     }
 
-    function shareCurrentStamp() {
-      if (!currentInspectedStamp || !currentInspectedStamp.unlocked) return;
+    async function shareCurrentStamp() {
+      if (!currentInspectedStamp || !currentInspectedStamp.unlocked) return "locked";
       const st = currentInspectedStamp;
-      const appUrl = `${location.origin}${location.pathname}`;
-      const label = st.type === "mystery" ? "Secret stamp" : "Walk stamp";
-      return nativeShareOrCopy({
-        title: `${st.title} — PocketLore Stamp`,
-        text: `Earned my "${st.title}" ${label} in ${st.city} on foot with PocketLore (${st.date || "Earned on foot"}).`,
-        url: appUrl,
-        copiedTitle: "Stamp Share Copied",
-        copiedMsg: "Copied your stamp highlight & PocketLore link to clipboard."
-      });
+      const svgEl = document.querySelector("#stampInspectSvg svg");
+      const svgSource = svgEl || renderCollectibleStampSVG(st, `share-${Date.now()}`);
+      try {
+        const blob = await renderStampCardBlob(svgSource, st);
+        const slug = slugifyFilename(st.city || st.title, "walk");
+        return await shareOrDownloadPngBlob(
+          blob,
+          `pocketlore-stamp-${slug}.png`,
+          `${st.title} — PocketLore Stamp`,
+          "🏅",
+          "Stamp PNG Saved",
+          "Saved your collectible stamp PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not generate stamp PNG.");
+        return "failed";
+      }
     }
 
     (function enableAlbumSwipe() {
@@ -3789,8 +4190,30 @@
     })();
 
     // ============================================================
-    // IDENTITY 2: TRIP JOURNAL + DUAL PHOTO WORKFLOW
+    // IDENTITY 2: UNIFIED PER-WALK TRIP JOURNAL + POLAROID & JOURNAL PNG SHARING
     // ============================================================
+    function getWalkJournalDate(trip) {
+      if (!trip) return new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+      if (trip.completedDate) return trip.completedDate;
+      const dated = (trip.stops || []).map(s => s.visitedDate).filter(Boolean);
+      if (dated.length) return dated[dated.length - 1];
+      return new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function getWalkStampEntries(trip) {
+      const allItems = buildStampItems();
+      const walkIdx = trips.findIndex(t => t.id === trip.id);
+      if (walkIdx === -1) return { main: null, mystery: null, mainAbsIdx: -1, mysteryAbsIdx: -1 };
+      const mainAbsIdx = walkIdx * 2;
+      const mysteryAbsIdx = walkIdx * 2 + 1;
+      return {
+        main: allItems[mainAbsIdx] || null,
+        mystery: allItems[mysteryAbsIdx] || null,
+        mainAbsIdx,
+        mysteryAbsIdx
+      };
+    }
+
     function openJournalModal(tripId, scope) {
       journalTripId = tripId;
       journalScope = scope || (tripId ? "trip" : "all");
@@ -3815,50 +4238,353 @@
       document.getElementById("polaroidLightbox").classList.add("open");
     }
 
-    function downloadFramedPolaroid() {
-      const { src, caption } = currentLightboxData;
-      if (!src) return;
-      const img = new Image();
-      img.onload = () => {
-        const pad = 28;
-        const bottomChin = 84;
-        const w = Math.max(420, img.width);
-        const h = Math.round(img.height * (w / img.width));
-        const canvas = document.createElement("canvas");
-        canvas.width = w + pad * 2;
-        canvas.height = h + pad + bottomChin;
-        const ctx = canvas.getContext("2d");
+    async function renderFramedPolaroidBlob(src, caption) {
+      const img = await loadImageSafe(src);
+      const scale = 2;
+      const pad = 28;
+      const bottomChin = 88;
+      const iw = img.naturalWidth || img.width || 420;
+      const ih = img.naturalHeight || img.height || 420;
+      const w = Math.max(460, Math.min(720, iw));
+      const h = Math.round(ih * (w / iw));
+      const totalW = w + pad * 2;
+      const totalH = h + pad + bottomChin;
 
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, pad, pad, w, h);
-        ctx.strokeStyle = "#e6dec8";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pad, pad, w, h);
+      const canvas = document.createElement("canvas");
+      canvas.width = totalW * scale;
+      canvas.height = totalH * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
 
-        ctx.fillStyle = "#241b0e";
-        ctx.font = "700 32px 'Caveat', Georgia, cursive";
-        ctx.textAlign = "center";
-        ctx.fillText(caption, canvas.width / 2, h + pad + 52);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, totalW, totalH);
+      ctx.strokeStyle = "#dfd5c0";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, totalW - 2, totalH - 2);
 
-        canvas.toBlob(blob => {
-          if (!blob) return;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          const slug = caption.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
-          a.download = `PocketLore-Polaroid-${slug}.png`;
-          a.click();
-          revokeLater(url);
-          showAppToast("🖼️", "Polaroid Saved", "Framed Polaroid saved to your Downloads / Photos.");
-        }, "image/png");
-      };
-      img.src = src;
+      ctx.drawImage(img, pad, pad, w, h);
+      ctx.strokeStyle = "#e6dec8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, w, h);
+
+      ctx.fillStyle = "#241b0e";
+      ctx.font = "700 32px 'Caveat', Georgia, cursive";
+      ctx.textAlign = "center";
+      const safeCap = String(caption || "PocketLore");
+      const capText = safeCap.length > 42 ? `${safeCap.slice(0, 41)}…` : safeCap;
+      ctx.fillText(capText, totalW / 2, h + pad + 56);
+
+      return await canvasToPngBlob(canvas);
     }
 
-    function saveUnframedOriginalToPhone(file, stopName) {
+    async function downloadFramedPolaroid() {
+      const { src, caption } = currentLightboxData;
+      if (!src) return;
       try {
-        const slug = (stopName || "stop").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28);
+        const blob = await renderFramedPolaroidBlob(src, caption);
+        const slug = slugifyFilename(caption, "polaroid");
+        triggerPngDownload(blob, `pocketlore-polaroid-${slug}.png`);
+        showAppToast("🖼️", "Polaroid Saved", "Framed Polaroid saved to your Downloads / Photos.");
+      } catch (e) {
+        showAppToast("⚠️", "Save Issue", "Could not render framed Polaroid image.");
+      }
+    }
+
+    async function shareLightboxPolaroid() {
+      const { src, caption } = currentLightboxData;
+      if (!src) return "empty";
+      try {
+        const blob = await renderFramedPolaroidBlob(src, caption);
+        const slug = slugifyFilename(caption, "polaroid");
+        return await shareOrDownloadPngBlob(
+          blob,
+          `pocketlore-polaroid-${slug}.png`,
+          `${caption || "PocketLore Polaroid"}`,
+          "🖼️",
+          "Polaroid PNG Saved",
+          "Saved framed Polaroid PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not render Polaroid PNG.");
+        return "failed";
+      }
+    }
+
+    async function shareJournalPolaroid(tripId, photoIdx) {
+      const trip = trips.find(t => t.id === tripId);
+      const meta = journalMeta[tripId];
+      if (!trip || !meta || !Array.isArray(meta.photos)) return "empty";
+      const ref = meta.photos[photoIdx];
+      if (!ref) return "empty";
+      const src = await getPolaroidSrc(ref);
+      if (!src) {
+        showAppToast("⚠️", "Photo Unavailable", "Could not load this Polaroid from device storage.");
+        return "failed";
+      }
+      const postmarkDate = getWalkJournalDate(trip);
+      const caption = `${trip.title} · ${postmarkDate}`;
+      try {
+        const blob = await renderFramedPolaroidBlob(src, caption);
+        const slug = slugifyFilename(`${trip.city}-${photoIdx + 1}`, "polaroid");
+        return await shareOrDownloadPngBlob(
+          blob,
+          `pocketlore-polaroid-${slug}.png`,
+          `${trip.city} Polaroid — PocketLore`,
+          "🖼️",
+          "Polaroid PNG Saved",
+          "Saved framed Polaroid PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not render Polaroid PNG.");
+        return "failed";
+      }
+    }
+
+    async function renderWalkJournalCardBlob(trip) {
+      const meta = journalMeta[trip.id] || { note: "", photos: [] };
+      const photoRefs = Array.isArray(meta.photos) ? meta.photos : [];
+      await hydratePolaroidsForStops(photoRefs);
+
+      const postmarkDate = getWalkJournalDate(trip);
+      const visitedCount = (trip.stops || []).filter(s => s.visited).length;
+      const totalStops = (trip.stops || []).length;
+      const stampsInfo = getWalkStampEntries(trip);
+      const earnedStamps = [];
+      if (stampsInfo.main && stampsInfo.main.unlocked) earnedStamps.push(stampsInfo.main);
+      if (stampsInfo.mystery && stampsInfo.mystery.unlocked) earnedStamps.push(stampsInfo.mystery);
+
+      const stampImgs = await Promise.all(
+        earnedStamps.map((st, idx) => loadSvgImage(renderCollectibleStampSVG(st, `jshare-${idx}`)))
+      );
+
+      const loadedPhotos = [];
+      for (const ref of photoRefs) {
+        const src = polaroidMemoryCache[ref] || (ref.startsWith("data:") ? ref : "");
+        if (!src) continue;
+        try {
+          loadedPhotos.push(await loadImageSafe(src));
+        } catch (e) {}
+      }
+
+      const scale = 2;
+      const W = 720;
+      const padX = 48;
+      const innerW = W - padX * 2;
+
+      // Measure wrapped title & note lines on a scratch context
+      const measureCanvas = document.createElement("canvas");
+      const mctx = measureCanvas.getContext("2d");
+      mctx.font = "800 30px Georgia, serif";
+      const titleLines = wrapCanvasLines(mctx, trip.title || "Walk Journal", innerW).slice(0, 3);
+
+      const noteText = (meta.note || "").trim();
+      mctx.font = "500 28px 'Caveat', Georgia, cursive";
+      const noteLines = noteText ? wrapCanvasLines(mctx, noteText, innerW - 24) : [];
+
+      const headerH = 84 + titleLines.length * 36 + 34;
+      const stampsSectionH = earnedStamps.length ? 186 : 0;
+      const photoCols = loadedPhotos.length === 1 ? 1 : 2;
+      const photoRows = loadedPhotos.length ? Math.ceil(loadedPhotos.length / photoCols) : 0;
+      const polCardH = loadedPhotos.length === 1 ? 370 : 284;
+      const polGapY = 22;
+      const photosSectionH = loadedPhotos.length ? (38 + photoRows * polCardH + (photoRows - 1) * polGapY + 20) : 0;
+      const noteLineH = 38;
+      const notesSectionH = noteLines.length ? (56 + noteLines.length * noteLineH + 24) : 0;
+      const emptyPlaceholderH = (!earnedStamps.length && !loadedPhotos.length && !noteLines.length) ? 90 : 0;
+      const footerH = 74;
+      const H = Math.max(460, headerH + stampsSectionH + photosSectionH + notesSectionH + emptyPlaceholderH + footerH);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = H * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Parchment background & double postal border
+      ctx.fillStyle = "#fdf8ec";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#6b4423";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+      ctx.strokeStyle = "#d4b47a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      // Header
+      let y = 66;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#9e2a2b";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillText(`${(trip.city || "WALK").toUpperCase()} · WALK JOURNAL`, padX, y);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#7a6644";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillText(postmarkDate.toUpperCase(), W - padX, y);
+
+      y += 38;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#2b2112";
+      ctx.font = "800 30px Georgia, serif";
+      titleLines.forEach(line => {
+        ctx.fillText(line, padX, y);
+        y += 36;
+      });
+
+      ctx.fillStyle = "#6e5b3b";
+      ctx.font = "700 14px system-ui, sans-serif";
+      const polLabel = loadedPhotos.length === 1 ? "1 Polaroid" : `${loadedPhotos.length} Polaroids`;
+      ctx.fillText(`${visitedCount}/${totalStops} stops walked · ${polLabel}`, padX, y + 2);
+      y += 22;
+
+      // Divider
+      ctx.strokeStyle = "#e0cfa9";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(W - padX, y);
+      ctx.stroke();
+      y += 22;
+
+      // Earned Stamps section
+      if (earnedStamps.length) {
+        ctx.fillStyle = "#fbf2dc";
+        ctx.fillRect(padX, y, innerW, 160);
+        ctx.strokeStyle = "#d9c292";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padX, y, innerW, 160);
+
+        const slotW = innerW / earnedStamps.length;
+        earnedStamps.forEach((st, idx) => {
+          const cx = padX + slotW * idx + slotW / 2;
+          ctx.drawImage(stampImgs[idx], cx - 54, y + 12, 108, 108);
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#2b2112";
+          ctx.font = "700 13px Georgia, serif";
+          const stLabel = (st.title || "").length > 26 ? `${st.title.slice(0, 25)}…` : (st.title || "");
+          ctx.fillText(stLabel, cx, y + 140);
+        });
+        y += stampsSectionH;
+      }
+
+      // Polaroid Collage section
+      if (loadedPhotos.length) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8a7552";
+        ctx.font = "800 12px system-ui, sans-serif";
+        ctx.fillText("POLAROID SNAPSHOTS", padX, y + 12);
+        y += 30;
+
+        const gapX = 24;
+        const cardW = photoCols === 1 ? 360 : Math.floor((innerW - gapX) / 2);
+        const startX = photoCols === 1 ? (W - cardW) / 2 : padX;
+
+        loadedPhotos.forEach((photoImg, idx) => {
+          const col = idx % photoCols;
+          const row = Math.floor(idx / photoCols);
+          const cx = startX + col * (cardW + gapX) + cardW / 2;
+          const cy = y + row * (polCardH + polGapY) + polCardH / 2;
+          const tilt = (idx % 2 === 0 ? -1.4 : 1.4) * (Math.PI / 180);
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tilt);
+
+          // Drop shadow + white Polaroid card
+          ctx.shadowColor = "rgba(38, 28, 12, 0.22)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 5;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-cardW / 2, -polCardH / 2, cardW, polCardH);
+
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = "#e2d9c5";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-cardW / 2, -polCardH / 2, cardW, polCardH);
+
+          const pPad = 14;
+          const pChin = 46;
+          drawImageCover(ctx, photoImg, -cardW / 2 + pPad, -polCardH / 2 + pPad, cardW - pPad * 2, polCardH - pPad - pChin);
+
+          // Washi tape strip
+          ctx.fillStyle = idx % 2 === 0 ? "rgba(244, 185, 50, 0.65)" : "rgba(125, 179, 176, 0.6)";
+          ctx.fillRect(-26, -polCardH / 2 - 7, 52, 14);
+
+          ctx.fillStyle = "#2b2112";
+          ctx.font = "700 20px 'Caveat', Georgia, cursive";
+          ctx.textAlign = "center";
+          ctx.fillText(`${trip.city} #${idx + 1}`, 0, polCardH / 2 - 16);
+          ctx.restore();
+        });
+
+        y += photoRows * polCardH + (photoRows - 1) * polGapY + 26;
+      }
+
+      // Handwritten Notes section
+      if (noteLines.length) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8a7552";
+        ctx.font = "800 12px system-ui, sans-serif";
+        ctx.fillText("WALK NOTES", padX, y + 12);
+        y += 30;
+
+        ctx.font = "500 28px 'Caveat', Georgia, cursive";
+        noteLines.forEach((line, idx) => {
+          const lineY = y + idx * noteLineH + 26;
+          ctx.strokeStyle = "#eadec5";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padX, lineY + 6);
+          ctx.lineTo(W - padX, lineY + 6);
+          ctx.stroke();
+
+          ctx.fillStyle = "#243b6b";
+          ctx.fillText(line, padX + 10, lineY);
+        });
+        y += noteLines.length * noteLineH + 24;
+      } else if (emptyPlaceholderH) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#8a7552";
+        ctx.font = "600 22px 'Caveat', Georgia, cursive";
+        ctx.fillText("Walk logged on PocketLore.", W / 2, y + 44);
+      }
+
+      // Footer
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#8a7552";
+      ctx.font = "700 13px system-ui, sans-serif";
+      ctx.fillText("POCKETLORE · WALK JOURNAL KEEPSAKE", W / 2, H - 34);
+
+      return await canvasToPngBlob(canvas);
+    }
+
+    async function shareWalkJournal(tripId) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return "missing";
+      // Capture any unblurred edits currently in the walk's textarea
+      const openTa = document.querySelector(`textarea.journal-handwritten-input[data-trip-id="${CSS.escape ? CSS.escape(tripId) : tripId}"]`);
+      if (openTa) updateJournalNote(tripId, openTa.value);
+
+      try {
+        const blob = await renderWalkJournalCardBlob(trip);
+        const slug = slugifyFilename(`${trip.city}-${trip.title}`, "walk");
+        return await shareOrDownloadPngBlob(
+          blob,
+          `pocketlore-journal-${slug}.png`,
+          `${trip.title} — PocketLore Journal`,
+          "📓",
+          "Walk Journal PNG Saved",
+          "Saved your keepsake walk journal PNG to Downloads / Photos."
+        );
+      } catch (e) {
+        showAppToast("⚠️", "Share Issue", "Could not render walk journal image.");
+        return "failed";
+      }
+    }
+
+    function saveUnframedOriginalToPhone(file, labelName) {
+      try {
+        const slug = (labelName || "walk").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28);
         const stamp = new Date().toISOString().slice(0, 10);
         const ext = (file.name && file.name.split(".").pop()) || "jpg";
         const url = URL.createObjectURL(file);
@@ -3875,48 +4601,82 @@
     async function renderJournalEntries() {
       const targetTrips = (journalScope === "trip" && journalTripId)
         ? trips.filter(t => t.id === journalTripId)
-        : trips;
-
-      const entries = [];
-      targetTrips.forEach(t => {
-        t.stops.forEach(s => {
-          if (s.visited) entries.push({ trip: t, stop: s });
-        });
-      });
+        : trips.filter(t => {
+            const m = journalMeta[t.id] || {};
+            const hasVisited = (t.stops || []).some(s => s.visited);
+            const hasNote = Boolean((m.note || "").trim());
+            const hasPhotos = Array.isArray(m.photos) && m.photos.length > 0;
+            return hasVisited || hasNote || hasPhotos;
+          });
 
       const titleTrip = journalTripId ? trips.find(t => t.id === journalTripId) : null;
       document.getElementById("journalModalTitleText").textContent =
         (journalScope === "trip" && titleTrip) ? titleTrip.title : "Trip Journal";
 
       const allRefs = [];
-      entries.forEach(e => (journalMeta[e.stop.id]?.photos || []).forEach(r => allRefs.push(r)));
+      targetTrips.forEach(t => (journalMeta[t.id]?.photos || []).forEach(r => allRefs.push(r)));
       await hydratePolaroidsForStops(allRefs);
 
       const photoCount = allRefs.length;
-      const stopWord = entries.length === 1 ? "stop" : "stops";
+      const walkWord = targetTrips.length === 1 ? "walk" : "walks";
       const polWord = photoCount === 1 ? "Polaroid" : "Polaroids";
       document.getElementById("journalStats").textContent =
-        `${entries.length} ${stopWord} logged · ${photoCount} ${polWord} taped in`;
+        `${targetTrips.length} ${walkWord} logged · ${photoCount} ${polWord} taped in`;
 
       const list = document.getElementById("journalList");
-      if (!entries.length) {
-        list.innerHTML = `<p style="color:#6e5b3b;font-family:var(--hand-font);font-size:21px;">Walk a stop on foot (or tap 📸 on a stop) to open your first journal page...</p>`;
+      if (!targetTrips.length) {
+        list.innerHTML = `<p style="color:#6e5b3b;font-family:var(--hand-font);font-size:21px;">Walk a stop on foot (or tap 📸 on a stop) to open your first walk journal page...</p>`;
         return;
       }
 
-      list.innerHTML = entries.map(({ trip, stop }) => {
-        const meta = journalMeta[stop.id] || { note: "", photos: [] };
-        const postmarkDate = stop.visitedDate || new Date().toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" });
-        const captionAttr = escapeHtml(`${stop.name} · ${postmarkDate}`);
-        const safeStopId = escapeHtml(stop.id);
+      // Sync _currentStampItems so clicking an earned stamp chip opens Stamp Inspector cleanly
+      window._currentStampItems = buildStampItems();
+
+      list.innerHTML = targetTrips.map((trip, tIdx) => {
+        const meta = journalMeta[trip.id] || { note: "", photos: [] };
+        const postmarkDate = getWalkJournalDate(trip);
+        const visitedCount = (trip.stops || []).filter(s => s.visited).length;
+        const totalStops = (trip.stops || []).length;
+        const safeTripId = escapeHtml(trip.id);
+        const captionAttr = escapeHtml(`${trip.title} · ${postmarkDate}`);
+
+        // Earned stamps strip for this walk (main + hidden mystery)
+        const stInfo = getWalkStampEntries(trip);
+        const earnedChips = [];
+        if (stInfo.main && stInfo.main.unlocked) {
+          earnedChips.push(`
+            <button type="button" class="journal-stamp-chip" onclick="inspectStamp(${stInfo.mainAbsIdx})" title="Inspect & share walk stamp">
+              ${renderCollectibleStampSVG(stInfo.main, `jmain-${tIdx}`)}
+              <span class="journal-stamp-chip-info">
+                <span class="journal-stamp-chip-kicker">Walk Stamp</span>
+                <span class="journal-stamp-chip-title">${escapeHtml(stInfo.main.title)}</span>
+              </span>
+            </button>
+          `);
+        }
+        if (stInfo.mystery && stInfo.mystery.unlocked) {
+          earnedChips.push(`
+            <button type="button" class="journal-stamp-chip" onclick="inspectStamp(${stInfo.mysteryAbsIdx})" title="Inspect & share secret stamp">
+              ${renderCollectibleStampSVG(stInfo.mystery, `jmys-${tIdx}`)}
+              <span class="journal-stamp-chip-info">
+                <span class="journal-stamp-chip-kicker">★ Secret Stamp</span>
+                <span class="journal-stamp-chip-title">${escapeHtml(stInfo.mystery.title)}</span>
+              </span>
+            </button>
+          `);
+        }
+        const stampsHtml = earnedChips.length
+          ? `<div class="journal-stamps-strip">${earnedChips.join("")}</div>`
+          : `<div class="journal-stamp-empty">🔒 Walk stops to ink this walk's stamp &amp; hidden mystery stamp</div>`;
 
         const polaroids = (meta.photos || []).map((ref, pIdx) => {
           const src = polaroidMemoryCache[ref] || (ref.startsWith("data:") ? ref : "");
           return `
             <div class="mirror-polaroid" data-ref="${escapeHtml(ref)}" data-caption="${captionAttr}" onclick="openPolaroidLightbox(polaroidMemoryCache[this.dataset.ref] || this.dataset.ref, this.dataset.caption)">
-              <img src="${escapeHtml(src)}" alt="${escapeHtml(stop.name)}" />
-              <div class="polaroid-caption">${escapeHtml(stop.name)}</div>
-              <button class="remove-photo-btn" data-stop-id="${safeStopId}" onclick="event.stopPropagation(); removeJournalPhoto(this.dataset.stopId, ${pIdx})" title="Remove snapshot">✕</button>
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(trip.title)}" />
+              <div class="polaroid-caption">${escapeHtml(trip.city)} #${pIdx + 1}</div>
+              <button type="button" class="share-photo-btn" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); shareJournalPolaroid(this.dataset.tripId, ${pIdx})" title="Share framed Polaroid PNG" aria-label="Share Polaroid">📤</button>
+              <button type="button" class="remove-photo-btn" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); removeJournalPhoto(this.dataset.tripId, ${pIdx})" title="Remove snapshot" aria-label="Remove snapshot">✕</button>
             </div>
           `;
         }).join("");
@@ -3925,53 +4685,62 @@
           <div class="journal-album-sheet">
             <div class="journal-postmark-row">
               <div>
-                <div class="journal-stop-title">${escapeHtml(stop.name)}</div>
-                <div class="journal-city-meta">${escapeHtml(trip.city)} · ${escapeHtml(trip.title)}</div>
+                <div class="journal-stop-title">${escapeHtml(trip.title)}</div>
+                <div class="journal-city-meta">${escapeHtml(trip.city)} · ${visitedCount}/${totalStops} stops walked</div>
               </div>
               <span class="journal-postmark-badge">${escapeHtml(postmarkDate)}</span>
             </div>
+            ${stampsHtml}
             <textarea
               class="journal-handwritten-input"
-              rows="2"
-              placeholder="Jot down a memory, coffee order, or street detail..."
-              data-stop-id="${safeStopId}"
-              onchange="updateJournalNote(this.dataset.stopId, this.value)"
+              rows="3"
+              placeholder="Write your walk summary, favourite coffee stop, or street memories..."
+              data-trip-id="${safeTripId}"
+              onchange="updateJournalNote(this.dataset.tripId, this.value)"
             >${escapeHtml(meta.note || "")}</textarea>
             <div class="mirror-polaroid-board">
               ${polaroids}
               <div class="photo-action-col">
                 <label class="photo-stamp-btn camera-primary">
                   📸 Snap & Auto-Save
-                  <input type="file" accept="image/*" capture="environment" style="display:none;" data-stop-id="${safeStopId}" onchange="handleJournalPhotoUpload(this.dataset.stopId, event, true)" />
+                  <input type="file" accept="image/*" capture="environment" style="display:none;" data-trip-id="${safeTripId}" onchange="handleJournalPhotoUpload(this.dataset.tripId, event, true)" />
                 </label>
                 <label class="photo-stamp-btn">
                   🖼️ Pick from Gallery
-                  <input type="file" accept="image/*" style="display:none;" data-stop-id="${safeStopId}" onchange="handleJournalPhotoUpload(this.dataset.stopId, event, false)" />
+                  <input type="file" accept="image/*" style="display:none;" data-trip-id="${safeTripId}" onchange="handleJournalPhotoUpload(this.dataset.tripId, event, false)" />
                 </label>
               </div>
+            </div>
+            <div class="journal-sheet-footer">
+              <span style="font-size:11.5px;font-weight:700;color:#7a6644;">${(meta.photos || []).length} ${(meta.photos || []).length === 1 ? 'Polaroid' : 'Polaroids'} · ${earnedChips.length}/2 stamps</span>
+              <button type="button" class="journal-share-btn" data-trip-id="${safeTripId}" onclick="shareWalkJournal(this.dataset.tripId)">📤 Share Journal</button>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    function updateJournalNote(stopId, val) {
-      if (!journalMeta[stopId]) journalMeta[stopId] = { note: "", photos: [] };
-      journalMeta[stopId].note = val;
+    function updateJournalNote(tripId, val) {
+      if (!tripId) return;
+      if (!journalMeta[tripId]) journalMeta[tripId] = { note: "", photos: [] };
+      journalMeta[tripId].note = val;
       saveState();
     }
 
-    function handleJournalPhotoUpload(stopId, event, isDirectCameraCapture, openJournalAfter = false) {
+    function handleJournalPhotoUpload(tripOrStopId, event, isDirectCameraCapture, openJournalAfter = false) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
 
+      let foundTrip = trips.find(t => t.id === tripOrStopId) || null;
       let foundStop = null;
-      let foundTrip = null;
-      trips.forEach(t => {
-        const s = t.stops.find(x => x.id === stopId);
-        if (s) { foundStop = s; foundTrip = t; }
-      });
+      if (!foundTrip) {
+        trips.forEach(t => {
+          const s = (t.stops || []).find(x => x.id === tripOrStopId);
+          if (s) { foundStop = s; foundTrip = t; }
+        });
+      }
 
+      const targetJournalKey = foundTrip ? foundTrip.id : tripOrStopId;
       if (foundStop) {
         foundStop.visited = true;
         if (!foundStop.visitedDate) {
@@ -3980,7 +4749,7 @@
       }
 
       if (isDirectCameraCapture) {
-        saveUnframedOriginalToPhone(file, foundStop ? foundStop.name : stopId);
+        saveUnframedOriginalToPhone(file, foundStop ? foundStop.name : (foundTrip ? foundTrip.title : tripOrStopId));
       }
 
       const reader = new FileReader();
@@ -3995,9 +4764,9 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const compressed = canvas.toDataURL("image/jpeg", 0.72);
-          savePolaroidToIdb(stopId, compressed).then(refId => {
-            if (!journalMeta[stopId]) journalMeta[stopId] = { note: "", photos: [] };
-            journalMeta[stopId].photos = [...(journalMeta[stopId].photos || []), refId];
+          savePolaroidToIdb(targetJournalKey, compressed).then(refId => {
+            if (!journalMeta[targetJournalKey]) journalMeta[targetJournalKey] = { note: "", photos: [] };
+            journalMeta[targetJournalKey].photos = [...(journalMeta[targetJournalKey].photos || []), refId];
             const savedOk = saveState();
             renderWalkStops();
             if (openJournalAfter && foundTrip) {
@@ -4007,9 +4776,9 @@
             }
             if (savedOk) {
               if (isDirectCameraCapture) {
-                showAppToast("📸", "Polaroid & Original Saved", "Polaroid pinned to your journal and full photo saved to Downloads/Photos.");
+                showAppToast("📸", "Polaroid & Original Saved", "Polaroid pinned to your walk journal and full photo saved to Downloads/Photos.");
               } else {
-                showAppToast("🖼️", "Polaroid Pinned", "Added to your Trip Journal without duplicating your gallery file.");
+                showAppToast("🖼️", "Polaroid Pinned", "Added to your walk journal without duplicating your gallery file.");
               }
             }
           }).catch(() => {
@@ -4021,24 +4790,33 @@
       reader.readAsDataURL(file);
     }
 
-    function removeJournalPhoto(stopId, photoIdx) {
-      if (!journalMeta[stopId]) return;
-      const [removed] = journalMeta[stopId].photos.splice(photoIdx, 1);
+    function removeJournalPhoto(tripId, photoIdx) {
+      if (!journalMeta[tripId] || !Array.isArray(journalMeta[tripId].photos)) return;
+      const [removed] = journalMeta[tripId].photos.splice(photoIdx, 1);
       if (removed) deletePolaroidFromIdb(removed);
       saveState();
+      renderWalkStops();
       renderJournalEntries();
     }
 
     function exportJournalTxt() {
       const lines = ["POCKETLORE TRIP JOURNAL", "=======================", ""];
       trips.forEach(t => {
-        const visited = t.stops.filter(s => s.visited);
-        if (!visited.length) return;
-        lines.push(`${t.city.toUpperCase()} — ${t.title}`);
-        visited.forEach(s => {
-          const meta = journalMeta[s.id] || {};
-          lines.push(`  • ${s.name}${meta.note ? ` — "${meta.note}"` : ""}${meta.photos?.length ? ` [${meta.photos.length} Polaroid(s) pinned]` : ""}`);
-        });
+        const meta = journalMeta[t.id] || { note: "", photos: [] };
+        const visited = (t.stops || []).filter(s => s.visited);
+        if (!visited.length && !(meta.note || "").trim() && !(meta.photos || []).length) return;
+        const postmarkDate = getWalkJournalDate(t);
+        const stInfo = getWalkStampEntries(t);
+        const earned = [];
+        if (stInfo.main && stInfo.main.unlocked) earned.push(`Walk Stamp: ${stInfo.main.title}`);
+        if (stInfo.mystery && stInfo.mystery.unlocked) earned.push(`Secret Stamp: ${stInfo.mystery.title}`);
+        lines.push(`${t.city.toUpperCase()} — ${t.title} (${postmarkDate})`);
+        lines.push(`  Stops walked: ${visited.length}/${t.stops.length}${(meta.photos || []).length ? ` · ${meta.photos.length} Polaroid(s) pinned` : ""}`);
+        if (earned.length) lines.push(`  Stamps earned: ${earned.join(" | ")}`);
+        if ((meta.note || "").trim()) {
+          lines.push("  Notes:");
+          meta.note.trim().split(/\r?\n/).forEach(l => lines.push(`    ${l}`));
+        }
         lines.push("");
       });
       const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -4561,7 +5339,7 @@
 
       const origNum = trip.stops.findIndex(s => s.id === stop.id) + 1;
       const pct = Math.round(((currentStopIdx + 1) / ordered.length) * 100);
-      const photoCount = (journalMeta[stop.id]?.photos || []).length;
+      const photoCount = (journalMeta[trip.id]?.photos || []).length;
       const safeLat = encodeURIComponent(String(Number(stop.lat)));
       const safeLng = encodeURIComponent(String(Number(stop.lng)));
       const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${safeLat},${safeLng}&travelmode=walking`;
@@ -5806,7 +6584,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v61",
+          version: "v62",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,
@@ -5837,12 +6615,14 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           if (data.journalMeta !== undefined && (typeof data.journalMeta !== "object" || data.journalMeta === null || Array.isArray(data.journalMeta))) {
             throw new Error("Invalid journal section in backup file");
           }
-          const stopIdRemap = {};
+          const idRemap = {};
           const restoredTrips = data.trips.map((t, tIdx) => {
             if (!t || typeof t !== "object" || Array.isArray(t) || !String(t.title || "").trim() || !Array.isArray(t.stops) || !t.stops.length) {
               throw new Error(`Backup walk #${tIdx + 1} is invalid`);
             }
-            const cleanTripId = sanitizeId(t.id, `trip-${Date.now()}-${tIdx}`);
+            const rawTripId = t.id;
+            const cleanTripId = sanitizeId(rawTripId, `trip-${Date.now()}-${tIdx}`);
+            if (rawTripId && rawTripId !== cleanTripId) idRemap[rawTripId] = cleanTripId;
             const cleanStops = t.stops.map((s, sIdx) => {
               if (!s || typeof s !== "object" || Array.isArray(s)) {
                 throw new Error(`Backup stop #${sIdx + 1} is malformed`);
@@ -5856,7 +6636,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
               }
               const rawStopId = s.id;
               const cleanStopId = sanitizeId(rawStopId, `${cleanTripId}-s${sIdx + 1}`);
-              if (rawStopId && rawStopId !== cleanStopId) stopIdRemap[rawStopId] = cleanStopId;
+              if (rawStopId && rawStopId !== cleanStopId) idRemap[rawStopId] = cleanStopId;
               return { ...s, id: cleanStopId, lat, lng };
             });
             return { ...t, id: cleanTripId, title: String(t.title).trim(), banner: safeBannerUrl(t.banner), stops: cleanStops };
@@ -5865,13 +6645,13 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           const rawJ = data.journalMeta || {};
           let failedPhotos = 0;
           for (const rawKey of Object.keys(rawJ)) {
-            const targetStopId = stopIdRemap[rawKey] || sanitizeId(rawKey, rawKey);
+            const targetKey = idRemap[rawKey] || sanitizeId(rawKey, rawKey);
             const m = rawJ[rawKey] || {};
             const refs = [];
             for (const p of (Array.isArray(m.photos) ? m.photos : [])) {
               if (typeof p === "string" && p.startsWith("data:")) {
                 try {
-                  refs.push(await savePolaroidToIdb(targetStopId, p));
+                  refs.push(await savePolaroidToIdb(targetKey, p));
                 } catch (idbErr) {
                   failedPhotos++;
                 }
@@ -5879,10 +6659,10 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
                 refs.push(p);
               }
             }
-            restoredJournal[targetStopId] = { note: typeof m.note === "string" ? m.note : "", photos: refs };
+            restoredJournal[targetKey] = { note: typeof m.note === "string" ? m.note : "", photos: refs };
           }
           trips = restoredTrips;
-          journalMeta = restoredJournal;
+          journalMeta = migrateJournalMetaToWalks(restoredJournal, restoredTrips).meta;
           if (typeof data.cumulativeMeters === "number" && Number.isFinite(data.cumulativeMeters) && data.cumulativeMeters >= 0) {
             cumulativeMeters = data.cumulativeMeters;
             lastHydrationBucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
