@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fdfaf4" />
+  <meta name="description" content="Privacy Policy for PocketLore — an offline-first, zero-backend self-guided GPS audio walking tour app." />
+  <title>Privacy Policy — PocketLore</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <style>
+    :root {
+      --bg: #faf7f0;
+      --paper: #fdf8ec;
+      --card: #ffffff;
+      --ink: #1e242b;
+      --muted: #5b6572;
+      --navy: #1c3144;
+      --gold-deep: #b87a08;
+      --border: #e4dccb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--navy);
+      background: var(--paper);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+    .back-link:hover {
+      border-color: var(--gold-deep);
+    }
+    .sheet {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 22px 26px;
+      box-shadow: 0 6px 20px rgba(38, 28, 12, 0.06);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--paper);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--navy);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .effective-date {
+      margin: 4px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #7a6644;
+    }
+    .summary-callout {
+      margin: 16px 0 20px;
+      padding: 13px 15px;
+      background: var(--paper);
+      border: 1.5px solid #e6d5ad;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #3d2c0e;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 16.5px;
+      color: var(--navy);
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 5px;
+    }
+    p {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+    ul {
+      margin: 6px 0 12px;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 6px;
+      font-size: 14.5px;
+    }
+    a.inline-link {
+      color: var(--navy);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-word;
+    }
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back-link" href="./index.html">← Back to PocketLore</a>
+
+    <article class="sheet">
+      <div class="brand-row">
+        <img class="brand-icon" src="./icon.png" alt="PocketLore icon" />
+        <div>
+          <h1>Privacy Policy — PocketLore</h1>
+          <p class="effective-date">Effective Date: January 1, 2027</p>
+        </div>
+      </div>
+
+      <div class="summary-callout">
+        <strong>Short version:</strong> PocketLore is an offline-first, zero-backend walking audio guide. It requires no account or login, contains no ads or analytics trackers, and does <strong>not</strong> collect, transmit, sell, or share any personal data with external servers or third parties.
+      </div>
+
+      <h2>1. Overview &amp; Zero Data Collection</h2>
+      <p>
+        PocketLore is designed to run entirely on your device as a static Progressive Web App (PWA). There is no user registration, no cloud database, no advertising SDK, and no behavioural tracking or analytics.
+      </p>
+      <p>
+        We do not collect, log, store remotely, sell, or share any personal information, usage telemetry, or device identifiers.
+      </p>
+
+      <h2>2. Location (GPS) Data</h2>
+      <p>
+        If you grant Location permission while using Guided GPS or Wander Mode, PocketLore accesses your device's GPS coordinates strictly on-device in real time to:
+      </p>
+      <ul>
+        <li>Trigger proximity audio narration when you walk near a route pin.</li>
+        <li>Show your live position on the route map and track walk completion and walking distance on your device.</li>
+      </ul>
+      <p>
+        Your location coordinates are never logged remotely, uploaded, or transmitted to PocketLore or any server controlled by the developer. You can also explore any walk manually in Demo Mode without enabling location access.
+      </p>
+
+      <h2>3. Camera, Photos &amp; Local Storage</h2>
+      <p>
+        Camera and photo library access are requested only when you explicitly choose to snap a photo or pick an image from your gallery for your Trip Journal, or when you save or share a Polaroid, stamp, or walk journal PNG image.
+      </p>
+      <ul>
+        <li>All journal notes, Polaroid snapshots, earned stamps, custom imported Trip Packs, and walk progress are stored strictly locally on your device using browser <code>localStorage</code> and <code>IndexedDB</code>.</li>
+        <li>PNG keepsakes and full JSON backups are generated entirely on-device using native HTML5 Canvas and standard browser storage APIs—never via an external server.</li>
+        <li>If you tap a Share button, your device's native share sheet handles the file you chose to share; PocketLore does not track or intercept shared content.</li>
+      </ul>
+
+      <h2>4. Third-Party Static Resources (Maps &amp; Fonts)</h2>
+      <p>
+        When your device is connected to the internet, PocketLore loads static map tiles (such as Esri World Street Map), the Leaflet map stylesheet/script, and display fonts (Google Fonts) directly from those third-party providers so the interactive map and handwritten journal font can render and cache offline. Those requests are standard browser fetches governed by each provider's own privacy policy; PocketLore itself receives no data from them.
+      </p>
+
+      <h2>5. Children's Privacy</h2>
+      <p>
+        PocketLore does not knowingly collect personal information from anyone, including children under the age of 13. Because no personal data is collected or transmitted off-device, no child's personal data is ever stored by PocketLore.
+      </p>
+
+      <h2>6. Deleting Your Data</h2>
+      <p>
+        Because all PocketLore data lives exclusively on your device, you have complete control and can permanently delete everything at any time by:
+      </p>
+      <ul>
+        <li>Opening <strong>+ Add Trip Pack → App Maintenance &amp; Cache</strong> inside the app and tapping <strong>Reset Saved Data</strong> (or <strong>Clear Cache &amp; Reload</strong>).</li>
+        <li>Clearing app data or browser site storage in your device settings.</li>
+        <li>Uninstalling the PocketLore app from your device.</li>
+      </ul>
+
+      <h2>7. Contact</h2>
+      <p>
+        If you have any questions about this Privacy Policy or how PocketLore handles on-device data, please contact the developer at
+        <a class="inline-link" href="mailto:gingavitus123@gmail.com">gingavitus123@gmail.com</a>.
+      </p>
+    </article>
+
+    <footer>
+      PocketLore · Offline-First Walking Audio Guide · <a class="inline-link" href="./index.html">Return to App</a>
+    </footer>
+  </main>
+</body>
+</html>

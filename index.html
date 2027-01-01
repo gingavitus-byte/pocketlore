@@ -1965,6 +1965,11 @@
   <!-- Trip Cards -->
   <main id="cardsWrap" class="cards-wrap"></main>
 
+  <div style="text-align:center;padding:8px 16px 18px;font-size:12px;color:var(--muted);">
+    <a href="./privacy.html" style="color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:2px;">Privacy Policy</a>
+    <span style="opacity:0.65;"> · Offline-first · Zero data collected</span>
+  </div>
+
   <!-- Bottom Dock -->
   <footer class="bottom-dock">
     <button class="dock-btn gold" onclick="openAiBuilderModal()">✨ Build with AI</button>
@@ -2223,7 +2228,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v62</span>
+        <span class="version-pill" style="margin-left:0;">v63</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -2238,6 +2243,9 @@
       <select id="ttsVoiceSelect" class="ai-input" onchange="saveTtsVoice(this.value)">
         <option value="">Default Device Voice</option>
       </select>
+      <div style="margin-top:12px;text-align:center;font-size:12px;color:var(--muted);">
+        <a href="./privacy.html" style="color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:2px;">🔒 Privacy Policy</a>
+      </div>
     </div>
   </div>
 
@@ -6584,7 +6592,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v62",
+          version: "v63",
           exportedAt: new Date().toISOString(),
           trips,
           journalMeta: fullJournal,
