@@ -1887,6 +1887,52 @@
       padding-top: 9px;
       border-top: 1px dashed #dfd1b4;
     }
+    .qr-walk-city {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6e5b3b;
+      margin-bottom: 2px;
+    }
+    .qr-stage {
+      background: #ffffff;
+      border: 1.5px solid #e4d7bc;
+      border-radius: 18px;
+      padding: 18px;
+      margin: 12px auto 10px;
+      max-width: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(24, 34, 48, 0.08);
+    }
+    .qr-stage svg {
+      width: 100%;
+      max-width: 260px;
+      height: auto;
+      display: block;
+      background: #ffffff;
+    }
+    .qr-too-big-box {
+      background: #fff9eb;
+      border: 1.5px solid #e8d29c;
+      border-radius: 14px;
+      padding: 16px 14px;
+      margin: 12px 0;
+      text-align: center;
+      color: #5c4314;
+      font-size: 13.5px;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+    .qr-helper-text {
+      margin: 0 0 12px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #4a453b;
+    }
 
     /* Responsive Mobile Guards (Compact Portrait & Landscape Heights) */
     @media (max-width: 400px) {
@@ -2148,7 +2194,8 @@
         <button class="import-util-btn" onclick="setWalkMode('demo'); closeModal('walkToolsModal');">🎧 Demo Mode</button>
         <button class="import-util-btn" onclick="toggleReverseRoute(); closeModal('walkToolsModal');">⇅ Reverse Route</button>
         <button class="import-util-btn" onclick="closeModal('walkToolsModal'); shareActiveTripMagicLink();">🔗 Share Link</button>
-        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Save Walk File</button>
+        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); openWalkQrModal(activeTripId);">📱 Share via QR Code</button>
+        <button class="import-util-btn" style="grid-column:1 / -1;" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Save Walk File</button>
       </div>
       <button class="import-util-btn warn" style="width:100%;margin-top:10px;" onclick="closeModal('walkToolsModal'); deleteActiveTrip();">🗑 Delete This Walk</button>
     </div>
@@ -2165,9 +2212,31 @@
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="openWalkCardMenuJournal()">📓 Open Trip Journal</button>
         <button class="import-util-btn" onclick="shareWalkCardMenuLink()">🔗 Share Walk Link</button>
+        <button class="import-util-btn" style="grid-column:1 / -1;" onclick="shareWalkCardMenuQr()">📱 Share via QR Code</button>
       </div>
       <hr class="import-divider" style="margin:12px 0 10px;" />
       <button class="import-util-btn warn" style="width:100%;color:#a63d40;border-color:#e5bcbc;background:#fff8f8;" onclick="deleteWalkCardMenuTrip()">🗑 Delete Walk</button>
+    </div>
+  </div>
+
+  <!-- Share Walk via Offline QR Code Modal -->
+  <div id="walkQrModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('walkQrModal')">
+    <div class="modal-sheet" style="max-width:420px;">
+      <div class="modal-header" style="margin-bottom:4px;">
+        <div>
+          <div id="walkQrCity" class="qr-walk-city"></div>
+          <h2 class="modal-title" id="walkQrTitle" style="font-size:19px;line-height:1.22;">Share Walk</h2>
+        </div>
+        <button class="close-btn" onclick="closeModal('walkQrModal')">✕</button>
+      </div>
+      <div id="walkQrStage" class="qr-stage" aria-label="Scannable QR code for this walk"></div>
+      <div id="walkQrTooBig" class="qr-too-big-box" style="display:none;">
+        This walk is a bit too big for a QR code—tap Copy Link below to send it instead.
+      </div>
+      <p id="walkQrHelper" class="qr-helper-text">
+        Point another phone's camera here to load this walk in PocketLore.
+      </p>
+      <button id="walkQrCopyBtn" class="import-util-btn" style="width:100%;" onclick="copyWalkQrLink()">📋 Copy Link</button>
     </div>
   </div>
 
@@ -2304,7 +2373,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance</span>
-        <span class="version-pill" style="margin-left:0;">v65</span>
+        <span class="version-pill" style="margin-left:0;">v66</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -6486,6 +6555,12 @@
       let s = String(rawText || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
       if (!s) return "";
 
+      const walkMatch = s.match(/(?:^|[#?&])walk=([a-zA-Z0-9_-]+)/);
+      if (walkMatch) {
+        const builtIn = DEFAULT_TRIPS.find(d => d.id === walkMatch[1]);
+        if (builtIn) return JSON.stringify(builtIn);
+      }
+
       if (s.includes("#packz=") || s.includes("packz=")) {
         const rawB64 = s.split("packz=")[1].split("&")[0].split(/\s/)[0];
         s = await decompressPackPayload("packz", rawB64);
@@ -6859,15 +6934,509 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       }
     }
 
+    // --- 100% Offline Pure-JS QR Code Encoder (ISO/IEC 18004, Byte Mode, Level L, Versions 1-40) ---
+    const QR_MAX_SCANNABLE_URL_LEN = 2200;
+    const QR_EC_L = [
+      null,
+      [7, 1], [10, 1], [15, 1], [20, 1], [26, 1],
+      [18, 2], [20, 2], [24, 2], [30, 2], [18, 4],
+      [20, 4], [24, 4], [26, 4], [30, 4], [22, 6],
+      [24, 6], [28, 6], [30, 6], [28, 7], [28, 8],
+      [28, 8], [28, 9], [30, 9], [30, 10], [26, 12],
+      [28, 12], [30, 12], [30, 13], [30, 14], [30, 15],
+      [30, 16], [30, 17], [30, 18], [30, 19], [30, 19],
+      [30, 20], [30, 21], [30, 22], [30, 24], [30, 25]
+    ];
+
+    function qrGetAlignmentCoords(ver) {
+      if (ver === 1) return [];
+      const numAlign = Math.floor(ver / 7) + 2;
+      const step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (numAlign * 2 - 2)) * 2;
+      const res = [6];
+      for (let pos = ver * 4 + 10; res.length < numAlign; pos -= step) {
+        res.splice(1, 0, pos);
+      }
+      return res;
+    }
+
+    function qrTotalCodewords(ver) {
+      const numAlign = ver === 1 ? 0 : Math.floor(ver / 7) + 2;
+      let bits = (16 * ver + 128) * ver + 64;
+      if (numAlign > 0) bits -= (25 * numAlign - 10) * numAlign - 55;
+      if (ver >= 7) bits -= 36;
+      return Math.floor(bits / 8);
+    }
+
+    function qrGfMul(a, b) {
+      let res = 0;
+      for (let i = 7; i >= 0; i--) {
+        res = (res << 1) ^ ((res >>> 7) * 0x11d);
+        if ((b >>> i) & 1) res ^= a;
+      }
+      return res;
+    }
+
+    function qrRsDivisor(deg) {
+      const res = new Uint8Array(deg);
+      res[deg - 1] = 1;
+      let root = 1;
+      for (let i = 0; i < deg; i++) {
+        for (let j = 0; j < deg; j++) {
+          res[j] = qrGfMul(res[j], root);
+          if (j + 1 < deg) res[j] ^= res[j + 1];
+        }
+        root = qrGfMul(root, 0x02);
+      }
+      return res;
+    }
+
+    function qrRsRemainder(data, divisor) {
+      const rem = new Uint8Array(divisor.length);
+      for (let i = 0; i < data.length; i++) {
+        const factor = data[i] ^ rem[0];
+        rem.copyWithin(0, 1);
+        rem[rem.length - 1] = 0;
+        for (let j = 0; j < divisor.length; j++) {
+          rem[j] ^= qrGfMul(divisor[j], factor);
+        }
+      }
+      return rem;
+    }
+
+    function qrBchFormat(mask) {
+      // EC Level L = 01 (binary)
+      const data = (0b01 << 3) | (mask & 7);
+      let rem = data;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      return ((data << 10) | rem) ^ 0x5412;
+    }
+
+    function qrBchVersion(ver) {
+      let rem = ver;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      return (ver << 12) | rem;
+    }
+
+    function qrMaskCondition(mask, r, c) {
+      switch (mask) {
+        case 0: return ((r + c) & 1) === 0;
+        case 1: return (r & 1) === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (((r >> 1) + Math.floor(c / 3)) & 1) === 0;
+        case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+        case 6: return ((((r * c) % 2) + ((r * c) % 3)) & 1) === 0;
+        case 7: return ((((r + c) & 1) + ((r * c) % 3)) & 1) === 0;
+        default: return false;
+      }
+    }
+
+    function qrPenaltyScore(mod, size) {
+      let score = 0;
+      let darkCount = 0;
+
+      // N1 + N3 horizontal and vertical
+      for (let r = 0; r < size; r++) {
+        let runH = 1, runV = 1;
+        let patH = mod[r * size] ? 1 : 0;
+        let patV = mod[r] ? 1 : 0;
+        if (mod[r * size]) darkCount++;
+        for (let c = 1; c < size; c++) {
+          const curH = mod[r * size + c];
+          const prevH = mod[r * size + c - 1];
+          if (curH) darkCount++;
+          if (curH === prevH) {
+            runH++;
+            if (runH === 5) score += 3;
+            else if (runH > 5) score += 1;
+          } else {
+            runH = 1;
+          }
+          patH = ((patH << 1) | curH) & 0x7ff;
+          if (c >= 10 && (patH === 0x5d0 || patH === 0x05d)) score += 40;
+
+          const curV = mod[c * size + r];
+          const prevV = mod[(c - 1) * size + r];
+          if (curV === prevV) {
+            runV++;
+            if (runV === 5) score += 3;
+            else if (runV > 5) score += 1;
+          } else {
+            runV = 1;
+          }
+          patV = ((patV << 1) | curV) & 0x7ff;
+          if (c >= 10 && (patV === 0x5d0 || patV === 0x05d)) score += 40;
+        }
+      }
+
+      // N2 2x2 blocks
+      for (let r = 0; r < size - 1; r++) {
+        for (let c = 0; c < size - 1; c++) {
+          const v = mod[r * size + c];
+          if (v === mod[r * size + c + 1] && v === mod[(r + 1) * size + c] && v === mod[(r + 1) * size + c + 1]) {
+            score += 3;
+          }
+        }
+      }
+
+      // N4 dark balance
+      const total = size * size;
+      const k = Math.floor(Math.abs(darkCount * 20 - total * 10) / total);
+      score += k * 10;
+      return score;
+    }
+
+    function encodeQrMatrix(text) {
+      const bytes = typeof TextEncoder !== "undefined"
+        ? new TextEncoder().encode(String(text || ""))
+        : Uint8Array.from(unescape(encodeURIComponent(String(text || ""))), ch => ch.charCodeAt(0));
+
+      let ver = 0;
+      let totalCW = 0;
+      let dataCapBytes = 0;
+      for (let v = 1; v <= 40; v++) {
+        const tot = qrTotalCodewords(v);
+        const [ec, nb] = QR_EC_L[v];
+        const dcw = tot - ec * nb;
+        const headerBits = 4 + (v <= 9 ? 8 : 16);
+        const maxPayload = Math.floor((dcw * 8 - headerBits) / 8);
+        if (bytes.length <= maxPayload) {
+          ver = v;
+          totalCW = tot;
+          dataCapBytes = dcw;
+          break;
+        }
+      }
+      if (!ver) return null;
+
+      // Build Byte-mode bit buffer
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+      };
+      pushBits(0b0100, 4);
+      pushBits(bytes.length, ver <= 9 ? 8 : 16);
+      for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+
+      const capBits = dataCapBytes * 8;
+      const termLen = Math.min(4, capBits - bits.length);
+      pushBits(0, termLen);
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCodewords = new Uint8Array(dataCapBytes);
+      let byteIdx = 0;
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+        dataCodewords[byteIdx++] = b;
+      }
+      let padByte = 0xec;
+      while (byteIdx < dataCapBytes) {
+        dataCodewords[byteIdx++] = padByte;
+        padByte = padByte === 0xec ? 0x11 : 0xec;
+      }
+
+      // Split into RS blocks & interleave
+      const [ecLen, numBlocks] = QR_EC_L[ver];
+      const numLongBlocks = totalCW % numBlocks;
+      const numShortBlocks = numBlocks - numLongBlocks;
+      const shortBlockLen = Math.floor(totalCW / numBlocks);
+      const shortDataLen = shortBlockLen - ecLen;
+      const divisor = qrRsDivisor(ecLen);
+
+      const dataBlocks = [];
+      const ecBlocks = [];
+      let offset = 0;
+      for (let b = 0; b < numBlocks; b++) {
+        const dLen = shortDataLen + (b >= numShortBlocks ? 1 : 0);
+        const block = dataCodewords.subarray(offset, offset + dLen);
+        offset += dLen;
+        dataBlocks.push(block);
+        ecBlocks.push(qrRsRemainder(block, divisor));
+      }
+
+      const finalCodewords = new Uint8Array(totalCW);
+      let outIdx = 0;
+      const maxDataLen = shortDataLen + (numLongBlocks > 0 ? 1 : 0);
+      for (let i = 0; i < maxDataLen; i++) {
+        for (let b = 0; b < numBlocks; b++) {
+          if (i < dataBlocks[b].length) finalCodewords[outIdx++] = dataBlocks[b][i];
+        }
+      }
+      for (let i = 0; i < ecLen; i++) {
+        for (let b = 0; b < numBlocks; b++) {
+          finalCodewords[outIdx++] = ecBlocks[b][i];
+        }
+      }
+
+      // Build function module map
+      const size = ver * 4 + 17;
+      const base = new Uint8Array(size * size);
+      const isFunc = new Uint8Array(size * size);
+      const setFunc = (r, c, dark) => {
+        if (r < 0 || c < 0 || r >= size || c >= size) return;
+        base[r * size + c] = dark ? 1 : 0;
+        isFunc[r * size + c] = 1;
+      };
+
+      // Timing patterns
+      for (let i = 0; i < size; i++) {
+        setFunc(6, i, (i & 1) === 0);
+        setFunc(i, 6, (i & 1) === 0);
+      }
+
+      // Finder patterns + separators
+      const drawFinder = (top, left) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const r = top + dr;
+            const c = left + dc;
+            if (r < 0 || c < 0 || r >= size || c >= size) continue;
+            const dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+            setFunc(r, c, dist !== 2 && dist !== 4);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      // Alignment patterns
+      const align = qrGetAlignmentCoords(ver);
+      for (let i = 0; i < align.length; i++) {
+        for (let j = 0; j < align.length; j++) {
+          const rCenter = align[i];
+          const cCenter = align[j];
+          if ((i === 0 && j === 0) || (i === 0 && j === align.length - 1) || (i === align.length - 1 && j === 0)) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setFunc(rCenter + dr, cCenter + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+          }
+        }
+      }
+
+      // Reserve format & dark module
+      for (let i = 0; i <= 8; i++) {
+        if (i !== 6) {
+          setFunc(8, i, false);
+          setFunc(i, 8, false);
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        setFunc(8, size - 1 - i, false);
+        setFunc(size - 1 - i, 8, false);
+      }
+      setFunc(size - 8, 8, true);
+
+      // Version info (v >= 7)
+      if (ver >= 7) {
+        const vBits = qrBchVersion(ver);
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vBits >>> i) & 1) === 1;
+          const r = Math.floor(i / 3);
+          const c = size - 11 + (i % 3);
+          setFunc(r, c, bit);
+          setFunc(c, r, bit);
+        }
+      }
+
+      // Place data codewords in zig-zag order
+      let bitIndex = 0;
+      const totalBits = finalCodewords.length * 8;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = ((right + 1) & 2) === 0;
+        for (let vert = 0; vert < size; vert++) {
+          const r = upward ? (size - 1 - vert) : vert;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (isFunc[r * size + c]) continue;
+            let bit = 0;
+            if (bitIndex < totalBits) {
+              bit = (finalCodewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1;
+              bitIndex++;
+            }
+            base[r * size + c] = bit;
+          }
+        }
+      }
+
+      // Evaluate all 8 masks & pick lowest penalty
+      const writeFormat = (grid, mask) => {
+        const fBits = qrBchFormat(mask);
+        // Copy 1 (top-left)
+        const c1Coords = [
+          [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [7, 8], [8, 8],
+          [8, 7], [8, 5], [8, 4], [8, 3], [8, 2], [8, 1], [8, 0]
+        ];
+        for (let i = 0; i < 15; i++) {
+          const dark = (fBits >>> i) & 1;
+          const [r1, c1] = c1Coords[i];
+          grid[r1 * size + c1] = dark;
+          // Copy 2 (top-right + bottom-left)
+          if (i < 8) {
+            grid[8 * size + (size - 1 - i)] = dark;
+          } else {
+            grid[(size - 15 + i) * size + 8] = dark;
+          }
+        }
+      };
+
+      let bestMask = 0;
+      let bestScore = Infinity;
+      let bestGrid = null;
+      for (let m = 0; m < 8; m++) {
+        const cand = new Uint8Array(base);
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const idx = r * size + c;
+            if (!isFunc[idx] && qrMaskCondition(m, r, c)) {
+              cand[idx] ^= 1;
+            }
+          }
+        }
+        writeFormat(cand, m);
+        const score = qrPenaltyScore(cand, size);
+        if (score < bestScore) {
+          bestScore = score;
+          bestMask = m;
+          bestGrid = cand;
+        }
+      }
+      return { size, version: ver, mask: bestMask, modules: bestGrid };
+    }
+
+    function renderQrSvg(qr, quietZone = 4) {
+      if (!qr || !qr.modules) return "";
+      const total = qr.size + quietZone * 2;
+      const parts = [];
+      for (let r = 0; r < qr.size; r++) {
+        let c = 0;
+        while (c < qr.size) {
+          if (qr.modules[r * qr.size + c]) {
+            const start = c;
+            while (c < qr.size && qr.modules[r * qr.size + c]) c++;
+            const runLen = c - start;
+            parts.push(`M${start + quietZone},${r + quietZone}h${runLen}v1h-${runLen}z`);
+          } else {
+            c++;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="Walk QR code"><rect width="${total}" height="${total}" fill="#ffffff"/><path fill="#000000" d="${parts.join("")}"/></svg>`;
+    }
+
+    async function buildWalkShareUrl(trip) {
+      if (!trip) return "";
+      if (isBuiltInDemoId(trip.id)) {
+        return `${location.origin}${location.pathname}#walk=${encodeURIComponent(trip.id)}`;
+      }
+      const cleanTrip = { ...trip, stops: (trip.stops || []).map(s => ({ ...s, visited: false, visitedDate: "" })) };
+      const jsonStr = JSON.stringify(cleanTrip);
+      const packed = await compressPackPayload(jsonStr);
+      return `${location.origin}${location.pathname}#${packed.key}=${packed.value}`;
+    }
+
+    let currentQrShareData = { tripId: null, url: "", title: "" };
+
+    async function openWalkQrModal(tripId) {
+      const targetId = tripId || activeTripId;
+      const trip = trips.find(t => t.id === targetId);
+      if (!trip) return;
+      try {
+        const url = await buildWalkShareUrl(trip);
+        currentQrShareData = { tripId: trip.id, url, title: trip.title };
+
+        const cityEl = document.getElementById("walkQrCity");
+        const titleEl = document.getElementById("walkQrTitle");
+        const stageEl = document.getElementById("walkQrStage");
+        const tooBigEl = document.getElementById("walkQrTooBig");
+        const helperEl = document.getElementById("walkQrHelper");
+        const copyBtn = document.getElementById("walkQrCopyBtn");
+
+        if (cityEl) cityEl.textContent = trip.city || "";
+        if (titleEl) titleEl.textContent = trip.title || "Share Walk";
+
+        const isTooBig = url.length > QR_MAX_SCANNABLE_URL_LEN;
+        const qr = isTooBig ? null : encodeQrMatrix(url);
+
+        if (isTooBig || !qr) {
+          if (stageEl) { stageEl.innerHTML = ""; stageEl.style.display = "none"; }
+          if (tooBigEl) tooBigEl.style.display = "block";
+          if (helperEl) helperEl.style.display = "none";
+          if (copyBtn) {
+            copyBtn.className = "dock-btn navy";
+            copyBtn.style.width = "100%";
+            copyBtn.textContent = "📋 Copy Link";
+          }
+        } else {
+          if (stageEl) {
+            stageEl.innerHTML = renderQrSvg(qr, 4);
+            stageEl.style.display = "flex";
+          }
+          if (tooBigEl) tooBigEl.style.display = "none";
+          if (helperEl) helperEl.style.display = "block";
+          if (copyBtn) {
+            copyBtn.className = "import-util-btn";
+            copyBtn.style.width = "100%";
+            copyBtn.textContent = "📋 Copy Link";
+          }
+        }
+        document.getElementById("walkQrModal").classList.add("open");
+      } catch (e) {
+        showAppToast("⚠️", "QR Error", "Could not generate a QR code for this walk.");
+      }
+    }
+
+    async function copyWalkQrLink() {
+      const { url, title } = currentQrShareData;
+      if (!url) return;
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        }
+      } catch (e) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+      const btn = document.getElementById("walkQrCopyBtn");
+      if (btn) {
+        const orig = "📋 Copy Link";
+        btn.textContent = "✓ Link Copied!";
+        setTimeout(() => { if (btn) btn.textContent = orig; }, 2200);
+      }
+      if (copied) {
+        showAppToast("🔗", "Link Copied", `Share link for "${title}" copied — ready to send.`);
+      } else {
+        await nativeShareOrCopy({
+          title,
+          text: `Walk "${title}" on PocketLore`,
+          url,
+          copiedTitle: "Walk Link Copied",
+          copiedMsg: "Share link copied — opening it adds this walk automatically."
+        });
+      }
+    }
+
     async function shareActiveTripMagicLink(tripIdOverride) {
       const targetId = tripIdOverride || activeTripId;
       const trip = trips.find(t => t.id === targetId);
       if (!trip) return;
       try {
-        const cleanTrip = { ...trip, stops: trip.stops.map(s => ({ ...s, visited: false, visitedDate: "" })) };
-        const jsonStr = JSON.stringify(cleanTrip);
-        const packed = await compressPackPayload(jsonStr);
-        const url = `${location.origin}${location.pathname}#${packed.key}=${packed.value}`;
+        const url = await buildWalkShareUrl(trip);
         await nativeShareOrCopy({
           title: trip.title,
           text: `Walk "${trip.title}" on PocketLore`,
@@ -6920,6 +7489,12 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       const id = walkCardMenuTripId;
       closeModal("walkCardMenuModal");
       if (id) shareActiveTripMagicLink(id);
+    }
+
+    function shareWalkCardMenuQr() {
+      const id = walkCardMenuTripId;
+      closeModal("walkCardMenuModal");
+      if (id) openWalkQrModal(id);
     }
 
     function deleteWalkCardMenuTrip() {
@@ -7105,7 +7680,7 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
         });
         const payload = {
           app: "PocketLore",
-          version: "v65",
+          version: "v66",
           exportedAt: new Date().toISOString(),
           trips,
           deletedDemos: loadDeletedDemoIds(),
@@ -7242,9 +7817,47 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       clearAppCacheAndReload();
     }
 
-    // Auto-import Magic Link from URL hash (#packz=... or #pack=...)
-    (async function checkMagicLinkHash() {
-      if (!location.hash || (!location.hash.includes("packz=") && !location.hash.includes("pack="))) return;
+    // Auto-load shared walk links from URL hash (#walk=..., #packz=..., or #pack=...)
+    async function checkMagicLinkHash() {
+      if (!location.hash) return;
+      if (location.hash.includes("walk=")) {
+        try {
+          const rawId = decodeURIComponent(location.hash.split("walk=")[1].split("&")[0]).trim();
+          const builtIn = DEFAULT_TRIPS.find(d => d.id === rawId);
+          if (builtIn) {
+            if (!trips.some(t => t.id === builtIn.id)) {
+              const fresh = JSON.parse(JSON.stringify(builtIn));
+              const archived = archivedKeepsakes[builtIn.id];
+              if (archived && Array.isArray(archived.stops)) {
+                if (typeof archived.mysteryPinIndex === "number") fresh.mysteryPinIndex = archived.mysteryPinIndex;
+                if (archived.completedDate) fresh.completedDate = archived.completedDate;
+                fresh.stops = fresh.stops.map((bs, idx) => {
+                  const match = archived.stops.find(as => as.id === bs.id) || archived.stops[idx];
+                  return match && match.visited
+                    ? { ...bs, visited: true, visitedDate: match.visitedDate || bs.visitedDate }
+                    : bs;
+                });
+                delete archivedKeepsakes[builtIn.id];
+                saveArchivedKeepsakes(archivedKeepsakes);
+              }
+              const deleted = loadDeletedDemoIds();
+              if (deleted.includes(builtIn.id)) {
+                saveDeletedDemoIds(deleted.filter(id => id !== builtIn.id));
+              }
+              trips.unshift(fresh);
+              saveState();
+              updateRestoreDemosButton();
+              renderFilterBar();
+              renderCards();
+            }
+            history.replaceState(null, "", location.pathname);
+            openWalk(builtIn.id);
+            showAppToast("✨", "Walk Ready", `Loaded "${builtIn.title}".`);
+            return;
+          }
+        } catch (e) {}
+      }
+      if (!location.hash.includes("packz=") && !location.hash.includes("pack=")) return;
       try {
         const isCompressed = location.hash.includes("packz=");
         const key = isCompressed ? "packz" : "pack";
@@ -7252,17 +7865,20 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
         const jsonStr = await decompressPackPayload(key, rawB64);
         const parsed = JSON.parse(jsonStr);
         if (parsed && parsed.title && Array.isArray(parsed.stops)) {
-          document.getElementById("jsonImportInput").value = jsonStr;
+          const box = document.getElementById("jsonImportInput");
+          if (box) box.value = jsonStr;
           const imported = await importTripPack(true);
           if (imported) {
             history.replaceState(null, "", location.pathname);
-            showAppToast("✨", "Magic Link Imported", `Added "${parsed.title}" to your walks!`);
+            showAppToast("✨", "Walk Added", `Added "${parsed.title}" to your walks!`);
           }
         }
       } catch (e) {
-        showAppToast("⚠️", "Magic Link Error", "Could not read shared walk link.", 6000);
+        showAppToast("⚠️", "Share Link Error", "Could not open that shared walk link.", 6000);
       }
-    })();
+    }
+    checkMagicLinkHash();
+    window.addEventListener("hashchange", checkMagicLinkHash);
 
     function closeModal(id) {
       document.getElementById(id).classList.remove("open");
