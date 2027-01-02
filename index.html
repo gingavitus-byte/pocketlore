@@ -229,6 +229,63 @@
       padding: 0;
       flex-shrink: 0;
     }
+    .welcome-guide-card {
+      margin: 12px 14px 4px;
+      padding: 18px 20px 16px;
+      background: #fffdf7;
+      border: 1.5px solid #e4d7bc;
+      border-radius: 18px;
+      color: var(--ink);
+      box-shadow: 0 3px 12px rgba(74, 54, 20, 0.07);
+      overflow-wrap: break-word;
+    }
+    .welcome-guide-title {
+      margin: 0 0 6px;
+      font-family: Georgia, serif;
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .welcome-guide-sub {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #3a3f47;
+    }
+    .welcome-guide-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .welcome-guide-steps li {
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+    .welcome-guide-steps strong {
+      color: var(--navy);
+    }
+    .welcome-guide-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+    .welcome-got-it-btn {
+      border: none;
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 10px 22px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(28, 49, 68, 0.18);
+    }
     .install-nudge {
       background: #f3f7fb;
       border-color: #cbd9e8;
@@ -2042,12 +2099,19 @@
   <!-- Filter Bar: Separate "Location Stamps" + "Trip Journal" + City Pills -->
   <nav id="filterBar" class="filter-bar"></nav>
 
-  <!-- First-Time Welcome Nudge -->
-  <div id="welcomeNudge" class="welcome-nudge" style="display:none;">
-    <span>✨ <strong>New here?</strong> All 6 built-in walks have full audio previews—tap any walk to listen.</span>
-    <button class="welcome-nudge-btn" onclick="openWalk('shinjuku-demo')">Try Tokyo</button>
-    <button class="welcome-nudge-x" onclick="dismissWelcomeNudge()" aria-label="Dismiss">✕</button>
-  </div>
+  <!-- First-Time Welcome Guide -->
+  <section id="welcomeNudge" class="welcome-guide-card" style="display:none;" aria-label="Welcome to PocketLore">
+    <h2 class="welcome-guide-title">👋 Welcome to PocketLore</h2>
+    <p class="welcome-guide-sub">Free walking audio guides made for sharing your favorite spots with friends and family—just open and go.</p>
+    <ol class="welcome-guide-steps">
+      <li><strong>1. Try a walk right now:</strong> Tap any walk below to explore. You can tap stops to listen from your couch, or take your phone out and stories will play automatically as you walk.</li>
+      <li><strong>2. Make your own walk:</strong> Tap <strong>Create Your Walk</strong> at the bottom to build a custom walk for any town or trip—just follow the 3 easy steps.</li>
+      <li><strong>3. Keep your memories:</strong> Every walk unlocks stamps and lets you save photos and notes in your <strong>Trip Journal</strong> to share with family and friends.</li>
+    </ol>
+    <div class="welcome-guide-actions">
+      <button type="button" class="welcome-got-it-btn" onclick="dismissWelcomeNudge()">Got it</button>
+    </div>
+  </section>
 
   <!-- Frictionless PWA Install Nudge (Android beforeinstallprompt / iOS Safari 2-step hint; hidden in standalone) -->
   <div id="installNudge" class="welcome-nudge install-nudge" style="display:none;">
@@ -2375,7 +2439,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance</span>
-        <span class="version-pill" style="margin-left:0;">v68</span>
+        <span class="version-pill" style="margin-left:0;">v69</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -7740,7 +7804,7 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
         });
         const payload = {
           app: "PocketLore",
-          version: "v68",
+          version: "v69",
           exportedAt: new Date().toISOString(),
           trips,
           deletedDemos: loadDeletedDemoIds(),
@@ -7948,16 +8012,21 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    const WELCOME_KEY = "pocketlore_welcome_dismissed_v44";
+    const WELCOME_KEY = "pocketlore_welcome_dismissed";
+    const LEGACY_WELCOME_KEY = "pocketlore_welcome_dismissed_v44";
     function dismissWelcomeNudge() {
-      try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
+      try {
+        localStorage.setItem(WELCOME_KEY, "1");
+        localStorage.setItem(LEGACY_WELCOME_KEY, "1");
+      } catch (e) {}
       const el = document.getElementById("welcomeNudge");
       if (el) el.style.display = "none";
     }
     (function initWelcomeNudge() {
       const el = document.getElementById("welcomeNudge");
       if (!el) return;
-      if (!localStorage.getItem(WELCOME_KEY)) el.style.display = "flex";
+      const dismissed = Boolean(localStorage.getItem(WELCOME_KEY) || localStorage.getItem(LEGACY_WELCOME_KEY));
+      if (!dismissed) el.style.display = "block";
     })();
 
     const INSTALL_NUDGE_KEY = "pocketlore_install_dismissed_v59";

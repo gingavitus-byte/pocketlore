@@ -13,7 +13,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 
 ## Repository Map
 
-- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v68`).
+- `index.html` — Entire single-file app (inline CSS, HTML views/modals, embedded `DEFAULT_TRIPS`, and application JS; currently `v69`).
 - `privacy.html` — Standalone Google Play–compliant Privacy Policy page (precached in `CORE_ASSETS`).
 - `sw.js` — Service Worker handling precaching (`CACHE_NAME`), map tile caching (`TILE_CACHE`), on-demand MP3 caching (`AUDIO_CACHE`), and offline fetch strategies.
 - `manifest.json` — PWA web app manifest (`start_url: "./index.html"`, standalone display, 512×512 icon).
@@ -26,7 +26,7 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 ## Architecture Overview
 
 ### Views & UI Flow (all inside `index.html`)
-- **Home Feed:** Header banner, horizontally scrollable filter bar (`Stamp Book`, `Trip Journal`, `All Cities`, dynamic city pills), welcome nudge, light/dark walk cards (dark + gold `COMPLETED` medal at 100%, with unclipped `⋮` action sheet `#walkCardMenuModal` supporting native Send Walk, offline QR Code `#walkQrModal`, Copy Link, Trip Journal, and deletion of all walks), and fixed bottom dock (`Create Your Walk`, `+ Add a Walk`).
+- **Home Feed:** Header banner, horizontally scrollable filter bar (`Stamp Book`, `Trip Journal`, `All Cities`, dynamic city pills), first-timer `Welcome to PocketLore` guide card (`#welcomeNudge`), light/dark walk cards (dark + gold `COMPLETED` medal at 100%, with unclipped `⋮` action sheet `#walkCardMenuModal` supporting native Send Walk, offline QR Code `#walkQrModal`, Copy Link, Trip Journal, and deletion of all walks), and fixed bottom dock (`Create Your Walk`, `+ Add a Walk`).
 - **Active Walk (`#walkView`):**
   - *Overview / Pack Setup (`#walkOverviewStage`):* Hero banner with estimated distance/duration, 5 interest lens toggles (spoken order), vertical stop timeline, and launchpad (`Start Guided GPS`, `Wander Mode`, `Demo Mode`, `Reset Pins`, `Save Map Offline`).
   - *Live Stage (`#walkLiveStage`):* Leaflet `1.9.4` map (Esri World Street Map tiles), numbered pins, dashed polyline, `Stops` drawer (with Reverse Route), focused stop card with 5 lenses (`tips`, `photo`, `history`, `funFact`, `food`), and fixed bottom audio bar.
@@ -53,10 +53,10 @@ PocketLore is a zero-build, offline-first vanilla Progressive Web App (PWA) for 
 ## Persistence & Offline Caching Conventions
 
 - **Storage Keys (do not break backwards compatibility):**
-  - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed_v44`, `pocketlore_install_dismissed_v59`, `pocketlore_deleted_demos`, `pocketlore_archived_keepsakes_v64`.
+  - `localStorage`: `pocketlore_trips_v33`, `pocketlore_journal_v30`, `pocketlore_walk_meters_v30`, `pocketlore_offline_maps_v53`, `pocketlore_tts_voice_v55`, `pocketlore_welcome_dismissed`, `pocketlore_welcome_dismissed_v44`, `pocketlore_install_dismissed_v59`, `pocketlore_deleted_demos`, `pocketlore_archived_keepsakes_v64`.
   - `IndexedDB`: `pocketlore_idb_v55` (object store `polaroids`) — Polaroid data URLs belong in IndexedDB, never in `localStorage`.
 - **Service Worker (`sw.js`):**
-  - `CACHE_NAME` is currently `pocketlore-v68` (keep aligned with the UI version pill and backup version in `index.html`).
+  - `CACHE_NAME` is currently `pocketlore-v69` (keep aligned with the UI version pill and backup version in `index.html`).
   - `TILE_CACHE` (`pocketlore-tiles-v55`) and `AUDIO_CACHE` (`pocketlore-audio-v2`) are intentionally decoupled from `CACHE_NAME` so app shell updates do not wipe saved offline map tiles or cached MP3s; `verifyTripTilesInCache()` reconciles `pocketlore_offline_maps_v53` against Cache Storage if tiles are cleared manually.
   - Fetch strategies: Network-first for HTML navigations (`res.ok` only, with offline `./index.html` fallback), Cache-first on-demand into `AUDIO_CACHE` with HTTP `Range` (`206 Partial Content`) support for `.mp3` audio, Cache-first for map tiles (Esri/Carto/OSM) and Google Fonts, Stale-While-Revalidate for static assets.
 - **Paths:** Always use relative paths (`./...` or `banners/...`) so the app works from a GitHub Pages repository subpath (e.g., `/pocketlore/`).
