@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketlore-v67';
+const CACHE_NAME = 'pocketlore-v68';
 // Kept decoupled from CACHE_NAME so app shell updates do not wipe saved offline map tiles or cached MP3s
 const TILE_CACHE = 'pocketlore-tiles-v55';
 const AUDIO_CACHE = 'pocketlore-audio-v2';
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './icon.png',
   './banners/header-map.jpg',
+  './banners/chisinau.jpg',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
