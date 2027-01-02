@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#fdfaf4" />
-  <meta name="description" content="PocketLore — Offline-first GPS audio walking tours with local stories, collectible stamps, and a Polaroid trip journal." />
+  <meta name="description" content="Offline-first walking audio guides, collectible stamps, and Polaroid trip journals. No login required." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="PocketLore — Your walk, your lore." />
-  <meta property="og:description" content="Self-guided, offline-first GPS audio walking tours with collectible stamps, Polaroid trip journals, and shareable Magic Link trip packs." />
   <meta property="og:url" content="https://gingavitus-byte.github.io/pocketlore/" />
+  <meta property="og:title" content="PocketLore — Pin it. Walk it. Share it." />
+  <meta property="og:description" content="Offline-first walking audio guides, collectible stamps, and Polaroid trip journals. No login required." />
   <meta property="og:image" content="https://gingavitus-byte.github.io/pocketlore/banners/header-map.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="PocketLore — Your walk, your lore." />
-  <meta name="twitter:description" content="Self-guided, offline-first GPS audio walking tours with collectible stamps, Polaroid trip journals, and shareable Magic Link trip packs." />
+  <meta name="twitter:title" content="PocketLore — Pin it. Walk it. Share it." />
+  <meta name="twitter:description" content="Offline-first walking audio guides, collectible stamps, and Polaroid trip journals. No login required." />
   <meta name="twitter:image" content="https://gingavitus-byte.github.io/pocketlore/banners/header-map.jpg" />
-  <title>PocketLore — Your walk, your lore.</title>
+  <title>PocketLore — Pin it. Walk it. Share it.</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
@@ -2193,7 +2193,7 @@
         <button class="import-util-btn" onclick="setWalkMode('wander'); closeModal('walkToolsModal');">🚶 Wander Mode</button>
         <button class="import-util-btn" onclick="setWalkMode('demo'); closeModal('walkToolsModal');">🎧 Demo Mode</button>
         <button class="import-util-btn" onclick="toggleReverseRoute(); closeModal('walkToolsModal');">⇅ Reverse Route</button>
-        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); shareActiveTripMagicLink();">🔗 Share Link</button>
+        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); sendWalkNative(activeTripId);">📤 Send Walk</button>
         <button class="import-util-btn" onclick="closeModal('walkToolsModal'); openWalkQrModal(activeTripId);">📱 Share via QR Code</button>
         <button class="import-util-btn" style="grid-column:1 / -1;" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Save Walk File</button>
       </div>
@@ -2209,10 +2209,11 @@
         <button class="close-btn" onclick="closeModal('walkCardMenuModal')">✕</button>
       </div>
       <div id="walkCardMenuSub" style="font-size:12.5px;color:var(--muted);margin-bottom:12px;"></div>
+      <button class="dock-btn navy" style="width:100%;" onclick="sendWalkCardMenu()">📤 Send Walk</button>
       <div class="import-tools-row">
-        <button class="import-util-btn" onclick="openWalkCardMenuJournal()">📓 Open Trip Journal</button>
-        <button class="import-util-btn" onclick="shareWalkCardMenuLink()">🔗 Share Walk Link</button>
-        <button class="import-util-btn" style="grid-column:1 / -1;" onclick="shareWalkCardMenuQr()">📱 Share via QR Code</button>
+        <button class="import-util-btn" onclick="shareWalkCardMenuQr()">📱 Share via QR Code</button>
+        <button class="import-util-btn" onclick="shareWalkCardMenuLink()">📋 Copy Link</button>
+        <button class="import-util-btn" style="grid-column:1 / -1;" onclick="openWalkCardMenuJournal()">📓 Open Trip Journal</button>
       </div>
       <hr class="import-divider" style="margin:12px 0 10px;" />
       <button class="import-util-btn warn" style="width:100%;color:#a63d40;border-color:#e5bcbc;background:#fff8f8;" onclick="deleteWalkCardMenuTrip()">🗑 Delete Walk</button>
@@ -2236,6 +2237,7 @@
       <p id="walkQrHelper" class="qr-helper-text">
         Point another phone's camera here to load this walk in PocketLore.
       </p>
+      <button id="walkQrSendBtn" class="dock-btn navy" style="width:100%;margin-bottom:8px;" onclick="sendWalkFromQr()">📤 Send Walk</button>
       <button id="walkQrCopyBtn" class="import-util-btn" style="width:100%;" onclick="copyWalkQrLink()">📋 Copy Link</button>
     </div>
   </div>
@@ -2373,7 +2375,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance</span>
-        <span class="version-pill" style="margin-left:0;">v66</span>
+        <span class="version-pill" style="margin-left:0;">v67</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -4256,6 +4258,18 @@
       return s || fallback;
     }
 
+    const POCKETLORE_WATERMARK_TEXT = "PocketLore · Pin it. Walk it. Share it.";
+
+    function drawPocketLoreWatermark(ctx, centerX, y, fontSize = 13) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#8f7d5d";
+      ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(POCKETLORE_WATERMARK_TEXT, centerX, y);
+      ctx.restore();
+    }
+
     async function renderStampCardBlob(svgSourceOrEl, stampMeta) {
       const svgMarkup = typeof svgSourceOrEl === "string"
         ? svgSourceOrEl
@@ -4299,9 +4313,7 @@
       ctx.font = "700 17px system-ui, sans-serif";
       ctx.fillText(`STAMP #${stampMeta.num || "01"} · ${stampMeta.date || "EARNED ON FOOT"}`, W / 2, metaY);
 
-      ctx.fillStyle = "#8a7552";
-      ctx.font = "700 13.5px system-ui, sans-serif";
-      ctx.fillText("POCKETLORE · EARNED ON FOOT", W / 2, 588);
+      drawPocketLoreWatermark(ctx, W / 2, 588, 12.5);
 
       return await canvasToPngBlob(canvas);
     }
@@ -4381,9 +4393,7 @@
         ctx.fillText(`${(st.city || "").toUpperCase()} · ${st.date || ""}`, cx, cy + 183);
       });
 
-      ctx.fillStyle = "#8a7552";
-      ctx.font = "700 13px system-ui, sans-serif";
-      ctx.fillText("POCKETLORE · EARNED ON FOOT", W / 2, H - 36);
+      drawPocketLoreWatermark(ctx, W / 2, H - 36, 13);
 
       return await canvasToPngBlob(canvas);
     }
@@ -4563,7 +4573,7 @@
       const img = await loadImageSafe(src);
       const scale = 2;
       const pad = 28;
-      const bottomChin = 88;
+      const bottomChin = 106;
       const iw = img.naturalWidth || img.width || 420;
       const ih = img.naturalHeight || img.height || 420;
       const w = Math.max(460, Math.min(720, iw));
@@ -4593,7 +4603,9 @@
       ctx.textAlign = "center";
       const safeCap = String(caption || "PocketLore");
       const capText = safeCap.length > 42 ? `${safeCap.slice(0, 41)}…` : safeCap;
-      ctx.fillText(capText, totalW / 2, h + pad + 56);
+      ctx.fillText(capText, totalW / 2, h + pad + 52);
+
+      drawPocketLoreWatermark(ctx, totalW / 2, totalH - 18, 12);
 
       return await canvasToPngBlob(canvas);
     }
@@ -4870,11 +4882,8 @@
         ctx.fillText("Walk logged on PocketLore.", W / 2, y + 44);
       }
 
-      // Footer
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#8a7552";
-      ctx.font = "700 13px system-ui, sans-serif";
-      ctx.fillText("POCKETLORE · WALK JOURNAL KEEPSAKE", W / 2, H - 34);
+      // Footer watermark
+      drawPocketLoreWatermark(ctx, W / 2, H - 34, 13);
 
       return await canvasToPngBlob(canvas);
     }
@@ -7389,29 +7398,78 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       }
     }
 
+    async function copyTextToClipboard(text) {
+      if (!text) return false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function sendWalkNative(tripIdOverride, prebuiltUrl = null) {
+      const targetId = tripIdOverride || activeTripId;
+      const trip = trips.find(t => t.id === targetId);
+      if (!trip) return "missing";
+      try {
+        const url = prebuiltUrl || await buildWalkShareUrl(trip);
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          try {
+            await navigator.share({
+              title: trip.title,
+              text: "Walk this route with me on PocketLore:",
+              url
+            });
+            return "shared";
+          } catch (err) {
+            if (err && err.name === "AbortError") return "cancelled";
+          }
+        }
+        const copied = await copyTextToClipboard(url);
+        if (copied) {
+          showAppToast("🔗", "Link Copied!", `Share link for "${trip.title}" is ready to paste and send.`);
+          return "copied";
+        }
+        showAppToast("⚠️", "Share Issue", "Could not copy the link on this device.");
+        return "failed";
+      } catch (e) {
+        showAppToast("⚠️", "Share Error", "Could not create a share link for this walk.");
+        return "failed";
+      }
+    }
+
+    async function sendWalkFromQr() {
+      const { tripId, url } = currentQrShareData;
+      if (!tripId) return;
+      const res = await sendWalkNative(tripId, url);
+      if (res === "copied") {
+        const btn = document.getElementById("walkQrSendBtn");
+        if (btn) {
+          btn.textContent = "✓ Link Copied!";
+          setTimeout(() => { if (btn) btn.textContent = "📤 Send Walk"; }, 2200);
+        }
+      }
+    }
+
     async function copyWalkQrLink() {
       const { url, title } = currentQrShareData;
       if (!url) return;
-      let copied = false;
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          await navigator.clipboard.writeText(url);
-          copied = true;
-        }
-      } catch (e) {}
-      if (!copied) {
-        try {
-          const ta = document.createElement("textarea");
-          ta.value = url;
-          ta.setAttribute("readonly", "");
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          copied = document.execCommand("copy");
-          document.body.removeChild(ta);
-        } catch (e) {}
-      }
+      const copied = await copyTextToClipboard(url);
       const btn = document.getElementById("walkQrCopyBtn");
       if (btn) {
         const orig = "📋 Copy Link";
@@ -7419,15 +7477,9 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
         setTimeout(() => { if (btn) btn.textContent = orig; }, 2200);
       }
       if (copied) {
-        showAppToast("🔗", "Link Copied", `Share link for "${title}" copied — ready to send.`);
+        showAppToast("🔗", "Link Copied!", `Share link for "${title}" copied — ready to send.`);
       } else {
-        await nativeShareOrCopy({
-          title,
-          text: `Walk "${title}" on PocketLore`,
-          url,
-          copiedTitle: "Walk Link Copied",
-          copiedMsg: "Share link copied — opening it adds this walk automatically."
-        });
+        await sendWalkNative(currentQrShareData.tripId, url);
       }
     }
 
@@ -7437,13 +7489,12 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       if (!trip) return;
       try {
         const url = await buildWalkShareUrl(trip);
-        await nativeShareOrCopy({
-          title: trip.title,
-          text: `Walk "${trip.title}" on PocketLore`,
-          url,
-          copiedTitle: "Walk Link Copied",
-          copiedMsg: "Share link copied — opening it adds this walk automatically."
-        });
+        const copied = await copyTextToClipboard(url);
+        if (copied) {
+          showAppToast("🔗", "Link Copied!", `Share link for "${trip.title}" copied — opening it loads this walk automatically.`);
+        } else {
+          await sendWalkNative(trip.id, url);
+        }
       } catch (e) {
         showAppToast("⚠️", "Share Error", "Could not create a share link for this walk.");
       }
@@ -7483,6 +7534,12 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
       const id = walkCardMenuTripId;
       closeModal("walkCardMenuModal");
       if (id) openJournalModal(id, "trip");
+    }
+
+    function sendWalkCardMenu() {
+      const id = walkCardMenuTripId;
+      closeModal("walkCardMenuModal");
+      if (id) sendWalkNative(id);
     }
 
     function shareWalkCardMenuLink() {
@@ -7680,7 +7737,7 @@ PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock
         });
         const payload = {
           app: "PocketLore",
-          version: "v66",
+          version: "v67",
           exportedAt: new Date().toISOString(),
           trips,
           deletedDemos: loadDeletedDemoIds(),
