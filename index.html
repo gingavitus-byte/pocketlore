@@ -1839,6 +1839,54 @@
     .ai-vibe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
     .ai-vibe-btn { border: 1.5px solid var(--border); background: #fff; color: var(--ink); border-radius: 11px; padding: 8px 9px; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; line-height: 1.25; }
     .ai-vibe-btn.active { background: #fff8e1; border-color: var(--gold-deep); color: #4a3000; box-shadow: 0 2px 6px rgba(184, 122, 8, 0.16); }
+    .create-step-card {
+      background: #fffdf7;
+      border: 1.5px solid #e4d7bc;
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .create-step-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 6px;
+    }
+    .create-step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .create-step-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .create-step-copy {
+      margin: 0 0 9px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #4a453b;
+    }
+    .create-step-card:last-of-type { margin-bottom: 0; }
+    .dock-btn.copied-state {
+      background: #1f7a4c !important;
+      color: #ffffff !important;
+      border-color: #166534 !important;
+    }
+    .create-manual-wrap {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed #dfd1b4;
+    }
 
     /* Responsive Mobile Guards (Compact Portrait & Landscape Heights) */
     @media (max-width: 400px) {
@@ -1972,8 +2020,8 @@
 
   <!-- Bottom Dock -->
   <footer class="bottom-dock">
-    <button class="dock-btn gold" onclick="openAiBuilderModal()">✨ Build with AI</button>
-    <button class="dock-btn navy" onclick="openImportModal()">+ Add Trip Pack</button>
+    <button class="dock-btn gold" onclick="openAiBuilderModal()">✨ Create Your Walk</button>
+    <button class="dock-btn navy" onclick="openImportModal()">+ Add a Walk</button>
   </footer>
 
   <!-- Active Walk View (Overview / Pack Setup + Live Map Stage) -->
@@ -2029,7 +2077,7 @@
         </div>
         <button id="offlineMapBtn" class="launch-btn offline-map" onclick="precacheActiveTripMap()">
           <span id="offlineMapLabel">⬇ Save Map Offline (Wi-Fi)</span>
-          <small id="offlineMapSub">Pre-cache street tiles before leaving Wi-Fi to save battery &amp; data</small>
+          <small id="offlineMapSub">Save street maps before leaving Wi-Fi to save battery &amp; data</small>
         </button>
       </div>
     </div>
@@ -2100,7 +2148,7 @@
         <button class="import-util-btn" onclick="setWalkMode('demo'); closeModal('walkToolsModal');">🎧 Demo Mode</button>
         <button class="import-util-btn" onclick="toggleReverseRoute(); closeModal('walkToolsModal');">⇅ Reverse Route</button>
         <button class="import-util-btn" onclick="closeModal('walkToolsModal'); shareActiveTripMagicLink();">🔗 Share Link</button>
-        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Export JSON</button>
+        <button class="import-util-btn" onclick="closeModal('walkToolsModal'); exportActiveTripJson();">⬇ Save Walk File</button>
       </div>
       <button class="import-util-btn warn" style="width:100%;margin-top:10px;" onclick="closeModal('walkToolsModal'); deleteActiveTrip();">🗑 Delete This Walk</button>
     </div>
@@ -2183,7 +2231,7 @@
       <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
         <button class="pill-btn active" id="journalFilterTripBtn" onclick="setJournalScope('trip')">This Walk</button>
         <button class="pill-btn" id="journalFilterAllBtn" onclick="setJournalScope('all')">All Walks</button>
-        <button class="pill-btn" onclick="exportJournalTxt()">⬇ Save .txt Keepsake</button>
+        <button class="pill-btn" onclick="exportJournalTxt()">⬇ Save Written Notes</button>
       </div>
       <div class="journal-tip-banner">
         📸 <strong>Snap &amp; Auto-Save</strong> saves a full copy to Downloads/Photos and pins a Polaroid. 🖼️ <strong>Pick from Gallery</strong> adds an existing photo without duplicating it.
@@ -2192,60 +2240,71 @@
     </div>
   </div>
 
-  <!-- Build with AI Modal -->
+  <!-- Create Your Walk Modal (3 Simple Steps) -->
   <div id="aiModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('aiModal')">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 class="modal-title">✨ Build Walk with AI</h2>
+        <h2 class="modal-title">✨ Create Your Walk</h2>
         <button class="close-btn" onclick="closeModal('aiModal')">✕</button>
       </div>
-      <p style="margin:0 0 6px;font-size:12.5px;color:var(--muted);line-height:1.4;">
-        Fill in your spot or paste Google Maps pins below, then copy the prompt into <strong>Gemini or ChatGPT</strong> to generate a PocketLore JSON pack with all 5 lenses &amp; hydration tips.
-      </p>
-      <label class="ai-field-label" for="aiCityInput">City or Neighborhood</label>
-      <input id="aiCityInput" class="ai-input" type="text" placeholder="e.g., Chișinău, Kyoto Higashiyama, Coolum Beach" oninput="updateAiPromptPreview()" />
 
-      <label class="ai-field-label">Walk Style / Focus</label>
-      <div class="ai-vibe-grid" id="aiVibeGrid">
-        <button type="button" class="ai-vibe-btn active" onclick="selectAiVibe(this, 'Local hidden gems, quirky architecture, neighborhood stories & great food/drinks')">🏛️ Hidden Gems &amp; Food</button>
-        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Food crawl with menu highlights, local bars, coffee & street snacks')">🍜 Food &amp; Coffee Crawl</button>
-        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Historical landmarks, secret alleys, photo vantage points & fun facts')">📸 History &amp; Photo Spots</button>
-        <button type="button" class="ai-vibe-btn" onclick="selectAiVibe(this, 'Coastal / scenic neighborhood stroll with relaxed drink stops')">🌊 Coastal &amp; Drink Stops</button>
+      <div class="create-step-card">
+        <div class="create-step-head">
+          <span class="create-step-num">1</span>
+          <span class="create-step-title">Copy the Guide</span>
+        </div>
+        <p class="create-step-copy">Copy our built-in guide so Gemini or ChatGPT knows how to build your walk.</p>
+        <button id="copyWalkPromptBtn" class="dock-btn gold" style="width:100%;" onclick="copyAiPrompt()">📋 Copy Prompt</button>
       </div>
 
-      <label class="ai-field-label" for="aiPinsInput">Optional: Paste Google Maps Pins or Must-See Places</label>
-      <textarea id="aiPinsInput" class="ai-input" rows="2" placeholder="e.g., Galata Tower, Camondo Stairs, Karaköy ferry..." oninput="updateAiPromptPreview()"></textarea>
+      <div class="create-step-card">
+        <div class="create-step-head">
+          <span class="create-step-num">2</span>
+          <span class="create-step-title">Plan in Gemini or ChatGPT</span>
+        </div>
+        <p class="create-step-copy" style="margin-bottom:0;">
+          Open Gemini or ChatGPT, paste the prompt, and chat to plan your walk. When you're happy with the stops, say <strong>'Lock it in'</strong> and copy the whole reply it gives you.
+        </p>
+      </div>
 
-      <label class="ai-field-label" for="aiPromptBox">Generated Gemini / ChatGPT Prompt</label>
-      <textarea id="aiPromptBox" rows="5" readonly class="ai-input" style="font-size:11.5px;background:#faf7f0;"></textarea>
-
-      <button class="dock-btn gold" style="width:100%;margin-top:10px;" onclick="copyAiPrompt()">📋 Copy Prompt for Gemini / ChatGPT</button>
+      <div class="create-step-card">
+        <div class="create-step-head">
+          <span class="create-step-num">3</span>
+          <span class="create-step-title">Bring It Back</span>
+        </div>
+        <p class="create-step-copy">Switch back here and tap once to add your new walk.</p>
+        <button id="pasteWalkBtn" class="dock-btn navy" style="width:100%;" onclick="pasteAndImportFromCreate()">📋 Paste Walk</button>
+        <div class="create-manual-wrap">
+          <textarea id="createWalkManualInput" rows="3" placeholder="Or tap here and paste manually" class="ai-input" style="font-size:12.5px;"></textarea>
+          <button class="import-util-btn" style="width:100%;margin-top:7px;" onclick="importFromCreateManualBox()">Add This Walk</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Import JSON / Magic Link & Maintenance Modal -->
+  <!-- Add a Walk & App Maintenance Modal -->
   <div id="importModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('importModal')">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 class="modal-title">+ Add Trip Pack</h2>
+        <h2 class="modal-title">+ Add a Walk</h2>
         <button class="close-btn" onclick="closeModal('importModal')">✕</button>
       </div>
       <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">
-        Paste a PocketLore <strong>JSON pack</strong> or a <strong>Magic Share Link</strong> below, or load a <code>.json</code> file:
+        Paste a PocketLore <strong>Walk Code</strong> or a <strong>Share Link</strong> below, or load a saved walk file:
       </p>
-      <textarea id="jsonImportInput" rows="6" placeholder="Paste PocketLore JSON pack or Magic Link here..." style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:12.5px;"></textarea>
-      <button class="dock-btn navy" style="width:100%;margin-top:10px;" onclick="importTripPack()">Import Walk</button>
+      <textarea id="jsonImportInput" rows="6" placeholder="Paste your Walk Code or Share Link here..." style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:12.5px;"></textarea>
+      <button class="dock-btn navy" style="width:100%;margin-top:10px;" onclick="importTripPack()">Add Walk</button>
       <div class="import-tools-row">
         <label class="import-util-btn">
-          📂 Load .json File
+          📂 Load Walk File
           <input type="file" accept=".json,application/json" style="display:none;" onchange="importTripFile(event)" />
         </label>
-        <button class="import-util-btn" onclick="pasteFromClipboard()">📋 Paste Clipboard</button>
+        <button class="import-util-btn" onclick="pasteFromClipboard()">📋 Paste Walk</button>
       </div>
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
-        <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v64</span>
+        <span>App Maintenance</span>
+        <span class="version-pill" style="margin-left:0;">v65</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -2253,7 +2312,7 @@
           📥 Restore Backup
           <input type="file" accept=".json,application/json" style="display:none;" onchange="restoreFullBackup(event)" />
         </label>
-        <button class="import-util-btn" onclick="clearAppCacheAndReload()">🧹 Clear Cache & Reload</button>
+        <button class="import-util-btn" onclick="clearAppCacheAndReload()">🔄 Refresh App</button>
         <button class="import-util-btn warn" onclick="resetAppData()">⚠️ Reset Saved Data</button>
       </div>
       <button id="restoreDemosBtn" class="import-util-btn" style="display:none;width:100%;margin-top:8px;" onclick="restoreBuiltInDemos()">↺ Restore Built-in Demos</button>
@@ -3622,9 +3681,9 @@
         return true;
       } catch (e) {
         if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
-          showAppToast("⚠️", "Storage Full", "Browser storage is full — remove a few older Polaroids or export your .txt journal.", 8000);
+          showAppToast("⚠️", "Storage Full", "Device storage is full — remove a few older Polaroids or save your written notes.", 8000);
         } else {
-          showAppToast("⚠️", "Save Issue", "Could not save changes to browser storage.", 6000);
+          showAppToast("⚠️", "Save Issue", "Could not save changes on this device.", 6000);
         }
         return false;
       }
@@ -3838,7 +3897,7 @@
         wrap.innerHTML = `
           <div style="background:#fffdf8;border:1.5px dashed var(--border);border-radius:20px;padding:24px 18px;text-align:center;color:var(--muted);">
             <div style="font-family:Georgia,serif;font-size:18px;font-weight:800;color:var(--ink);margin-bottom:6px;">No walks here yet</div>
-            <p style="margin:0 0 14px;font-size:13px;line-height:1.45;">Tap <strong>+ Add Trip Pack</strong> or <strong>Build with AI</strong> below to load a walk.${hasDeletedDemos ? " You can also restore the built-in demos anytime." : ""}</p>
+            <p style="margin:0 0 14px;font-size:13px;line-height:1.45;">Tap <strong>+ Add a Walk</strong> or <strong>Create Your Walk</strong> below to load a walk.${hasDeletedDemos ? " You can also restore the built-in demos anytime." : ""}</p>
             ${hasDeletedDemos ? `<button class="import-util-btn" style="display:inline-flex;" onclick="restoreBuiltInDemos()">↺ Restore Built-in Demos</button>` : ""}
           </div>
         `;
@@ -6006,13 +6065,13 @@
       const info = cachedMapTrips[trip.id];
       if (info && info.count) {
         btn.classList.add("cached");
-        label.textContent = `✓ Map Saved Offline (${info.count} tiles)`;
-        sub.textContent = `Cached ${info.date || "recently"} · Zero mobile data needed on foot`;
+        label.textContent = `✓ Map Saved Offline (${info.count} areas)`;
+        sub.textContent = `Saved ${info.date || "recently"} · Zero mobile data needed on foot`;
         verifyTripTilesInCache(trip);
       } else {
         btn.classList.remove("cached");
         label.textContent = "⬇ Save Map Offline (Wi-Fi)";
-        sub.textContent = "Pre-cache street tiles before leaving Wi-Fi to save battery & data";
+        sub.textContent = "Save street maps before leaving Wi-Fi to save battery & data";
       }
     }
 
@@ -6050,11 +6109,11 @@
       const trip = trips.find(t => t.id === activeTripId);
       if (!trip) return;
       if (!navigator.onLine) {
-        showAppToast("📡", "Offline", "Connect to Wi-Fi or mobile data once to save map tiles offline.");
+        showAppToast("📡", "Offline", "Connect to Wi-Fi or mobile data once to save street maps offline.");
         return;
       }
       if (!("caches" in window)) {
-        showAppToast("⚠️", "Cache Unavailable", "Your browser does not support offline Cache Storage.");
+        showAppToast("⚠️", "Offline Maps Unavailable", "This browser does not support saving offline maps.");
         return;
       }
 
@@ -6098,7 +6157,7 @@
             }
             done++;
             if (label) label.textContent = `⬇ Saving Map... ${done}/${urls.length}`;
-            if (sub) sub.textContent = "Downloading Esri street tiles for offline use...";
+            if (sub) sub.textContent = "Downloading street maps for offline use...";
           }));
           if (quotaHit) break;
         }
@@ -6110,16 +6169,16 @@
           try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
           isPrecachingMap = false;
           updateOfflineMapButtonState(trip);
-          showAppToast("🗺️", "Map Saved Offline", `Cached ${saved} street tiles for "${trip.title}". Your phone won't need mobile data while walking!`);
+          showAppToast("🗺️", "Map Saved Offline", `Saved street maps for "${trip.title}". Your phone won't need mobile data while walking!`);
         } else {
           delete cachedMapTrips[trip.id];
           try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (e) {}
           isPrecachingMap = false;
           updateOfflineMapButtonState(trip);
           if (quotaHit) {
-            showAppToast("⚠️", "Storage Full", `Saved ${saved}/${urls.length} map tiles before browser cache filled up. Clear old cache or free device storage.`, 8000);
+            showAppToast("⚠️", "Storage Full", `Saved ${saved}/${urls.length} map areas before device storage filled up. Free up space on your device and try again.`, 8000);
           } else {
-            showAppToast("⚠️", "Map Save Incomplete", `Cached ${saved}/${urls.length} tiles (${failed} failed). Try again on a steady Wi-Fi connection.`, 7500);
+            showAppToast("⚠️", "Map Save Incomplete", `Saved ${saved}/${urls.length} map areas (${failed} failed). Try again on a steady Wi-Fi connection.`, 7500);
           }
         }
       } catch (e) {
@@ -6127,7 +6186,7 @@
         try { localStorage.setItem(OFFLINE_MAPS_KEY, JSON.stringify(cachedMapTrips)); } catch (err) {}
         isPrecachingMap = false;
         updateOfflineMapButtonState(trip);
-        showAppToast("⚠️", "Map Save Interrupted", "Some tiles could not be cached. Try again on Wi-Fi.");
+        showAppToast("⚠️", "Map Save Interrupted", "Some map areas could not be saved. Try again on Wi-Fi.");
       } finally {
         isPrecachingMap = false;
       }
@@ -6360,15 +6419,8 @@
       }
     }
 
-    // --- Build with AI Prompt & JSON Import ---
-    let selectedAiVibe = "Local hidden gems, quirky architecture, neighborhood stories & great food/drinks";
-
-    function selectAiVibe(btn, vibeText) {
-      selectedAiVibe = vibeText;
-      document.querySelectorAll("#aiVibeGrid .ai-vibe-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      updateAiPromptPreview();
-    }
+    // --- Create Your Walk Prompt & Messy-Paste-Proof Importer ---
+    const FRIENDLY_WALK_CODE_ERR = "Couldn't find a Walk Code in what you pasted. Go back to your AI chat, tap Copy on the final message with your walk, and try again.";
 
     function decodeBase64Url(str) {
       let b64 = (str || "").trim().replace(/-/g, "+").replace(/_/g, "/");
@@ -6420,8 +6472,20 @@
       return decodeBase64Url(rawB64);
     }
 
+    function stripTrailingCommas(str) {
+      return String(str || "").replace(/,\s*([}\]])/g, "$1");
+    }
+
+    function normalizeSmartQuotes(str) {
+      return String(str || "")
+        .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+        .replace(/[\u2018\u2019\u201A\u201B]/g, "'");
+    }
+
     async function extractJsonPayload(rawText) {
-      let s = (rawText || "").trim();
+      let s = String(rawText || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+      if (!s) return "";
+
       if (s.includes("#packz=") || s.includes("packz=")) {
         const rawB64 = s.split("packz=")[1].split("&")[0].split(/\s/)[0];
         s = await decompressPackPayload("packz", rawB64);
@@ -6429,35 +6493,80 @@
         const rawB64 = s.split("pack=")[1].split("&")[0].split(/\s/)[0];
         s = decodeBase64Url(rawB64);
       }
-      const fenceMatch = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
-      if (fenceMatch) s = fenceMatch[1].trim();
+
+      // 1. Prefer content explicitly wrapped between PocketLore Walk markers
+      const markerMatch = s.match(/===\s*POCKETLORE\s+WALK\s+START\s*===([\s\S]*?)===\s*POCKETLORE\s+WALK\s+END\s*===/i);
+      if (markerMatch) {
+        s = markerMatch[1].trim();
+      }
+
+      // 2. Strip markdown code fences if present (prefer a fenced block containing '{')
+      const fenceRegex = /```(?:[a-z0-9_-]+)?\s*([\s\S]*?)```/gi;
+      let fenceMatch;
+      let bestFence = "";
+      while ((fenceMatch = fenceRegex.exec(s)) !== null) {
+        const candidate = fenceMatch[1].trim();
+        if (candidate.includes("{") && candidate.length > bestFence.length) {
+          bestFence = candidate;
+        }
+      }
+      if (bestFence) {
+        s = bestFence;
+      } else {
+        s = s.replace(/```(?:[a-z0-9_-]+)?/gi, "").trim();
+      }
+
+      // 3. Extract from the first '{' to the last '}'
       const firstBrace = s.indexOf("{");
       const lastBrace = s.lastIndexOf("}");
       if (firstBrace !== -1 && lastBrace > firstBrace) {
         s = s.slice(firstBrace, lastBrace + 1);
       }
-      return s;
+      return s.trim();
     }
 
-    function updateAiPromptPreview() {
-      const city = (document.getElementById("aiCityInput")?.value || "").trim() || "[CITY / NEIGHBORHOOD]";
-      const vibe = selectedAiVibe;
-      const pins = (document.getElementById("aiPinsInput")?.value || "").trim();
-      const pinsLine = pins ? `\nInclude these specific places/pins: ${pins}.` : "";
+    function parseMessyWalkCode(extracted) {
+      if (!extracted) return null;
+      const attempts = [
+        extracted,
+        stripTrailingCommas(extracted),
+        stripTrailingCommas(normalizeSmartQuotes(extracted))
+      ];
+      for (const candidate of attempts) {
+        try {
+          const obj = JSON.parse(candidate);
+          if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+        } catch (e) {}
+      }
+      return null;
+    }
 
-      document.getElementById("aiPromptBox").value =
-`Create a PocketLore walking tour JSON pack for ${city}.
-Focus: ${vibe}.${pinsLine}
-Use accurate decimal GPS coordinates (on land / sidewalks, never in water).
-Pick a cute local mascot stamp for this walk using ONLY these supported values:
-- mascot: cat | fox | koala | shiba | seagull | bear | owl | hedgehog | otter | red-panda
-- prop: coffee | camera | lantern | ramen | wine | croissant | backpack | surfboard | tea | gelato
-- scenery: coastal | pagoda | old-town | skyline | mountains | canal | vineyard
-- palette: gold-navy | sakura-plum | ocean-teal | autumn-crimson | terracotta-cream
-Output ONLY valid JSON (no markdown fences or commentary) matching this exact schema:
+    function buildCreateWalkPrompt() {
+      return `You are a friendly local walking-tour planner creating a custom self-guided audio walk for the PocketLore app. Follow this strict TWO-PHASE process:
+
+PHASE 1 — CHAT ONLY (DO NOT OUTPUT A WALK CODE YET):
+- On your FIRST reply, DO NOT output any code, brackets, or Walk Code.
+- Greet the traveler briefly and ask three quick questions:
+  1. Which city or neighborhood do you want to walk in?
+  2. About how long do you want the walk to be (e.g., 45 minutes, 90 minutes, half a day)?
+  3. What kind of stops do you enjoy most (coffee, history, local food, hidden alleys, photo spots, bars, coastal views)?
+- Once they answer, propose a route of 4 to 7 walkable stops in plain English with a one-sentence hook for each stop. Ask if they'd like to swap anything or say "Lock it in" to generate their Walk Code.
+
+PHASE 2 — FINAL WALK CODE (ONLY AFTER THEY APPROVE, e.g. "Looks good" or "Lock it in"):
+- Output ONE single Walk Code wrapped cleanly between === POCKETLORE WALK START === and === POCKETLORE WALK END ===.
+- Put this exact bold line right above the start marker:
+**Tap Copy on this message, switch back to PocketLore, and tap "Paste Walk".**
+- Inside the markers, output valid JSON matching this exact structure (accurate decimal GPS coordinates on land/sidewalks, never in water; natural 25-40 second spoken scripts that work even if walked in reverse order):
+- Choose stamp values ONLY from these supported options:
+  - mascot: cat | fox | koala | shiba | seagull | bear | owl | hedgehog | otter | red-panda
+  - prop: coffee | camera | lantern | ramen | wine | croissant | backpack | surfboard | tea | gelato
+  - scenery: coastal | pagoda | old-town | skyline | mountains | canal | vineyard
+  - palette: gold-navy | sakura-plum | ocean-teal | autumn-crimson | terracotta-cream
+
+=== POCKETLORE WALK START ===
 {
   "id": "unique-city-walk-slug",
-  "city": "${city}",
+  "city": "City Name",
   "title": "Short Catchy Walk Title",
   "stamp": {
     "mascot": "cat",
@@ -6474,29 +6583,98 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       "rating": "4.7",
       "lat": 35.6916,
       "lng": 139.7011,
-      "script": "2-3 engaging spoken-word sentences written so they flow naturally even if walked in reverse order.",
+      "script": "2-4 engaging spoken-word sentences written like a warm, sharp local friend. Flows naturally even if walked in reverse order.",
       "menuHighlights": "Optional: Espresso · Local dish · Drink",
       "tips": "Practical insider tip for this exact spot.",
       "photo": "Best photo vantage point or framing advice.",
       "history": "Brief local history or backstory.",
       "funFact": "Quirky detail or hidden factoid.",
       "food": "Nearby food, coffee, or drink recommendation.",
-      "hydrationNote": "Optional 10,000-step break tip (water, coffee, or cold drink stop)."
+      "hydrationNote": "Optional break tip (water, coffee, or cold drink stop)."
     }
   ]
-}`;
+}
+=== POCKETLORE WALK END ===`;
     }
 
+    let copyPromptResetTimer = null;
+
     function openAiBuilderModal() {
-      updateAiPromptPreview();
+      const btn = document.getElementById("copyWalkPromptBtn");
+      if (btn) {
+        btn.classList.remove("copied-state");
+        btn.textContent = "📋 Copy Prompt";
+      }
       document.getElementById("aiModal").classList.add("open");
     }
 
-    function copyAiPrompt() {
-      const box = document.getElementById("aiPromptBox");
-      box.select();
-      navigator.clipboard?.writeText(box.value);
-      showAppToast("📋", "Prompt Copied", "Paste it into Gemini or ChatGPT to generate your walk JSON.");
+    async function copyAiPrompt() {
+      const promptText = buildCreateWalkPrompt();
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(promptText);
+          copied = true;
+        }
+      } catch (e) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = promptText;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+      const btn = document.getElementById("copyWalkPromptBtn");
+      if (btn) {
+        btn.classList.add("copied-state");
+        btn.textContent = "✓ Copied!";
+        if (copyPromptResetTimer) clearTimeout(copyPromptResetTimer);
+        copyPromptResetTimer = setTimeout(() => {
+          btn.classList.remove("copied-state");
+          btn.textContent = "📋 Copy Prompt";
+        }, 2800);
+      }
+      showAppToast("📋", "Copied!", "Open Gemini or ChatGPT, paste it in, and start planning your walk.");
+    }
+
+    async function pasteAndImportFromCreate() {
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+          throw new Error("clipboard-blocked");
+        }
+        const text = await navigator.clipboard.readText();
+        if (!text || !text.trim()) {
+          showAppToast("📋", "Nothing to Paste Yet", "Copy the final reply from Gemini or ChatGPT first, or paste it in the box below.");
+          const manual = document.getElementById("createWalkManualInput");
+          if (manual) manual.focus();
+          return false;
+        }
+        const ok = await importTripPack(false, text, { closeAiModal: true });
+        if (ok) {
+          const manual = document.getElementById("createWalkManualInput");
+          if (manual) manual.value = "";
+        }
+        return ok;
+      } catch (e) {
+        const manual = document.getElementById("createWalkManualInput");
+        if (manual) manual.focus();
+        showAppToast("📋", "Paste Manually Below", "Tap the box below, paste your Walk Code, and tap Add This Walk.", 6000);
+        return false;
+      }
+    }
+
+    async function importFromCreateManualBox() {
+      const manual = document.getElementById("createWalkManualInput");
+      const text = manual ? manual.value : "";
+      const ok = await importTripPack(false, text, { closeAiModal: true });
+      if (ok && manual) manual.value = "";
+      return ok;
     }
 
     function openImportModal() {
@@ -6504,16 +6682,17 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       document.getElementById("importModal").classList.add("open");
     }
 
-    async function importTripPack(silentToast = false) {
+    async function importTripPack(silentToast = false, rawOverride = null, opts = {}) {
       try {
-        const raw = await extractJsonPayload(document.getElementById("jsonImportInput").value);
-        if (!raw) throw new Error("Paste a JSON pack or Magic Link first.");
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Pack must be a valid JSON object.");
-        }
+        const sourceText = rawOverride !== null
+          ? rawOverride
+          : (document.getElementById("jsonImportInput")?.value || "");
+        const raw = await extractJsonPayload(sourceText);
+        if (!raw) throw new Error(FRIENDLY_WALK_CODE_ERR);
+        const parsed = parseMessyWalkCode(raw);
+        if (!parsed) throw new Error(FRIENDLY_WALK_CODE_ERR);
         if (!parsed.title || !Array.isArray(parsed.stops) || !parsed.stops.length) {
-          throw new Error("Pack needs a title and at least one stop.");
+          throw new Error(FRIENDLY_WALK_CODE_ERR);
         }
         parsed.id = sanitizeId(parsed.id, `trip-${Date.now()}`);
         parsed.city = (parsed.city || "Custom Walk").toString().trim();
@@ -6534,14 +6713,14 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           : Math.floor(Math.random() * Math.max(1, parsed.stops.length));
         parsed.stops = parsed.stops.map((s, idx) => {
           if (!s || typeof s !== "object" || Array.isArray(s)) {
-            throw new Error(`Stop #${idx + 1} is malformed.`);
+            throw new Error(`Stop #${idx + 1} is missing details. Ask your AI chat to fix it and copy the Walk Code again.`);
           }
           const badLat = s.lat === null || s.lat === undefined || typeof s.lat === "boolean" || (typeof s.lat === "string" && s.lat.trim() === "");
           const badLng = s.lng === null || s.lng === undefined || typeof s.lng === "boolean" || (typeof s.lng === "string" && s.lng.trim() === "");
           const lat = badLat ? NaN : Number(s.lat);
           const lng = badLng ? NaN : Number(s.lng);
           if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-            throw new Error(`Stop #${idx + 1} (${s.name || "Unnamed"}) has invalid GPS coordinates.`);
+            throw new Error(`Stop #${idx + 1} (${s.name || "Unnamed"}) has invalid map coordinates.`);
           }
           return {
             id: sanitizeId(s.id, `${parsed.id}-s${idx + 1}`),
@@ -6601,15 +6780,19 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         const savedOk = saveState();
         updateRestoreDemosButton();
         closeModal("importModal");
-        document.getElementById("jsonImportInput").value = "";
+        if (opts && opts.closeAiModal) closeModal("aiModal");
+        const importInput = document.getElementById("jsonImportInput");
+        if (importInput) importInput.value = "";
         renderFilterBar();
         renderCards();
         if (!silentToast && savedOk) {
-          showAppToast("✅", wasUpdate ? "Walk Updated" : "Walk Imported", `"${parsed.title}" (${parsed.stops.length} stops) is ready to walk.`);
+          showAppToast("✅", wasUpdate ? "Walk Updated" : "Walk Added", `"${parsed.title}" (${parsed.stops.length} stops) is ready to walk.`);
         }
         return true;
       } catch (err) {
-        showAppToast("⚠️", "Import Failed", err && err.message ? err.message : "Check your JSON brackets or Magic Link and try again.", 7500);
+        const msg = err && err.message ? err.message : FRIENDLY_WALK_CODE_ERR;
+        const safeMsg = /(json|parse|token|syntax|unexpected|base64|atob)/i.test(msg) ? FRIENDLY_WALK_CODE_ERR : msg;
+        showAppToast("⚠️", "Couldn't Add Walk", safeMsg, 7500);
         return false;
       }
     }
@@ -6689,11 +6872,11 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           title: trip.title,
           text: `Walk "${trip.title}" on PocketLore`,
           url,
-          copiedTitle: "Magic Link Copied",
-          copiedMsg: "Compressed link copied — opening it imports the walk automatically."
+          copiedTitle: "Walk Link Copied",
+          copiedMsg: "Share link copied — opening it adds this walk automatically."
         });
       } catch (e) {
-        showAppToast("⚠️", "Share Error", "Could not generate Magic Link for this walk.");
+        showAppToast("⚠️", "Share Error", "Could not create a share link for this walk.");
       }
     }
 
@@ -6707,7 +6890,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       a.download = `${trip.id || "pocketlore-walk"}.json`;
       a.click();
       revokeLater(url);
-      showAppToast("⬇", "JSON Exported", `Saved ${trip.title} as a .json trip pack.`);
+      showAppToast("⬇", "Walk File Saved", `Saved "${trip.title}" to your device.`);
     }
 
     let walkCardMenuTripId = null;
@@ -6837,14 +7020,25 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       deleteTripById(activeTripId, { closeWalk: true });
     }
 
-    // --- Add Trip Pack Helpers: Clipboard, .json File, Magic Link, Clear Cache & Reset ---
+    // --- Add a Walk Helpers: Clipboard, Walk File, Share Link, Refresh App & Reset ---
     async function pasteFromClipboard() {
       try {
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+          throw new Error("clipboard-blocked");
+        }
         const text = await navigator.clipboard.readText();
-        document.getElementById("jsonImportInput").value = text;
-        showAppToast("📋", "Pasted", "Ready to tap Import Walk.");
+        const box = document.getElementById("jsonImportInput");
+        if (box) box.value = text || "";
+        if (!text || !text.trim()) {
+          showAppToast("📋", "Nothing to Paste Yet", "Copy your Walk Code first, or paste it in the box above.");
+          if (box) box.focus();
+          return;
+        }
+        await importTripPack(false, text);
       } catch (e) {
-        showAppToast("📋", "Paste Manually", "Long-press the text box and tap Paste.");
+        const box = document.getElementById("jsonImportInput");
+        if (box) box.focus();
+        showAppToast("📋", "Paste Manually", "Tap the box above, paste your Walk Code, and tap Add Walk.");
       }
     }
 
@@ -6869,7 +7063,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           const regs = await navigator.serviceWorker.getRegistrations();
           await Promise.all(regs.map(r => r.unregister()));
         }
-        showAppToast("🧹", "Cache Cleared", "Reloading fresh version...");
+        showAppToast("🔄", "Refreshing App", "Loading the latest version...");
         setTimeout(() => location.reload(true), 600);
       } catch (e) {
         location.reload();
@@ -6911,7 +7105,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v64",
+          version: "v65",
           exportedAt: new Date().toISOString(),
           trips,
           deletedDemos: loadDeletedDemoIds(),
@@ -6925,9 +7119,9 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         a.download = `PocketLore-Backup-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         revokeLater(url);
-        showAppToast("💾", "Backup Exported", "Saved walks, stamps, notes & Polaroids to JSON.");
+        showAppToast("💾", "Backup Saved", "Saved your walks, stamps, notes & Polaroids to a backup file.");
       } catch (e) {
-        showAppToast("⚠️", "Backup Failed", "Could not export backup file.");
+        showAppToast("⚠️", "Backup Failed", "Could not save your backup file.");
       }
     }
 
@@ -6958,14 +7152,14 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             if (rawTripId && rawTripId !== cleanTripId) idRemap[rawTripId] = cleanTripId;
             const cleanStops = t.stops.map((s, sIdx) => {
               if (!s || typeof s !== "object" || Array.isArray(s)) {
-                throw new Error(`Backup stop #${sIdx + 1} is malformed`);
+                throw new Error(`Backup stop #${sIdx + 1} is missing details`);
               }
               const badLat = s.lat === null || s.lat === undefined || typeof s.lat === "boolean" || (typeof s.lat === "string" && s.lat.trim() === "");
               const badLng = s.lng === null || s.lng === undefined || typeof s.lng === "boolean" || (typeof s.lng === "string" && s.lng.trim() === "");
               const lat = badLat ? NaN : Number(s.lat);
               const lng = badLng ? NaN : Number(s.lng);
               if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                throw new Error(`Backup stop #${sIdx + 1} has invalid GPS coordinates`);
+                throw new Error(`Backup stop #${sIdx + 1} has invalid map coordinates`);
               }
               const rawStopId = s.id;
               const cleanStopId = sanitizeId(rawStopId, `${cleanTripId}-s${sIdx + 1}`);
@@ -7031,7 +7225,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             }
           }
         } catch (err) {
-          showAppToast("⚠️", "Restore Failed", "That JSON file isn't a valid PocketLore backup — your existing data was left untouched.");
+          showAppToast("⚠️", "Restore Failed", "That file isn't a valid PocketLore backup — your existing data was left untouched.");
         }
       };
       reader.readAsText(file);
