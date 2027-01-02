@@ -2106,6 +2106,23 @@
     </div>
   </div>
 
+  <!-- Walk Card Action Menu Modal (unclipped mobile action sheet for every walk's ⋮ menu) -->
+  <div id="walkCardMenuModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('walkCardMenuModal')">
+    <div class="modal-sheet" style="max-width:440px;">
+      <div class="modal-header" style="margin-bottom:4px;">
+        <h2 class="modal-title" id="walkCardMenuTitle" style="font-size:18px;line-height:1.25;">Walk Options</h2>
+        <button class="close-btn" onclick="closeModal('walkCardMenuModal')">✕</button>
+      </div>
+      <div id="walkCardMenuSub" style="font-size:12.5px;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="import-tools-row">
+        <button class="import-util-btn" onclick="openWalkCardMenuJournal()">📓 Open Trip Journal</button>
+        <button class="import-util-btn" onclick="shareWalkCardMenuLink()">🔗 Share Walk Link</button>
+      </div>
+      <hr class="import-divider" style="margin:12px 0 10px;" />
+      <button class="import-util-btn warn" style="width:100%;color:#a63d40;border-color:#e5bcbc;background:#fff8f8;" onclick="deleteWalkCardMenuTrip()">🗑 Delete Walk</button>
+    </div>
+  </div>
+
   <!-- IDENTITY 1: Location Stamps Album Modal (3x5 Swipable Grid, Scalloped Gold Medallions) -->
   <div id="stampAlbumModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('stampAlbumModal')">
     <div class="modal-sheet stamp-book-sheet">
@@ -2228,7 +2245,7 @@
       <hr class="import-divider" />
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#6e5b3b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">
         <span>App Maintenance &amp; Cache</span>
-        <span class="version-pill" style="margin-left:0;">v63</span>
+        <span class="version-pill" style="margin-left:0;">v64</span>
       </div>
       <div class="import-tools-row">
         <button class="import-util-btn" onclick="exportFullBackup()">💾 Backup My Memories</button>
@@ -2239,6 +2256,7 @@
         <button class="import-util-btn" onclick="clearAppCacheAndReload()">🧹 Clear Cache & Reload</button>
         <button class="import-util-btn warn" onclick="resetAppData()">⚠️ Reset Saved Data</button>
       </div>
+      <button id="restoreDemosBtn" class="import-util-btn" style="display:none;width:100%;margin-top:8px;" onclick="restoreBuiltInDemos()">↺ Restore Built-in Demos</button>
       <label class="ai-field-label" for="ttsVoiceSelect">Narrator Voice (Offline Fallback)</label>
       <select id="ttsVoiceSelect" class="ai-input" onchange="saveTtsVoice(this.value)">
         <option value="">Default Device Voice</option>
@@ -3249,20 +3267,118 @@
     const STORAGE_KEY = "pocketlore_trips_v33";
     const JOURNAL_KEY = "pocketlore_journal_v30";
     const DIST_KEY = "pocketlore_walk_meters_v30";
+    const DELETED_DEMOS_KEY = "pocketlore_deleted_demos";
+    const ARCHIVED_KEEPSAKES_KEY = "pocketlore_archived_keepsakes_v64";
+
+    function isBuiltInDemoId(tripId) {
+      return DEFAULT_TRIPS.some(d => d.id === tripId);
+    }
+
+    function loadDeletedDemoIds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DELETED_DEMOS_KEY) || "[]");
+        if (!Array.isArray(raw)) return [];
+        return [...new Set(raw.filter(id => typeof id === "string" && isBuiltInDemoId(id)))];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveDeletedDemoIds(ids) {
+      const clean = [...new Set((ids || []).filter(id => typeof id === "string" && isBuiltInDemoId(id)))];
+      try {
+        if (clean.length) localStorage.setItem(DELETED_DEMOS_KEY, JSON.stringify(clean));
+        else localStorage.removeItem(DELETED_DEMOS_KEY);
+      } catch (e) {}
+      return clean;
+    }
+
+    function loadArchivedKeepsakes() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ARCHIVED_KEEPSAKES_KEY) || "null");
+        const map = raw && typeof raw === "object" && !Array.isArray(raw)
+          ? (raw.byId && typeof raw.byId === "object" && !Array.isArray(raw.byId) ? raw.byId : {})
+          : {};
+        const clean = {};
+        Object.keys(map).forEach(id => {
+          const t = map[id];
+          if (t && typeof t === "object" && t.id && Array.isArray(t.stops)) {
+            clean[t.id] = t;
+          }
+        });
+        return clean;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveArchivedKeepsakes(mapObj) {
+      try {
+        const keys = Object.keys(mapObj || {});
+        if (keys.length) {
+          localStorage.setItem(ARCHIVED_KEEPSAKES_KEY, JSON.stringify({ byId: mapObj }));
+        } else {
+          localStorage.removeItem(ARCHIVED_KEEPSAKES_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function buildArchivedKeepsakeSnapshot(trip) {
+      return {
+        id: trip.id,
+        city: trip.city || "Custom Walk",
+        title: trip.title || "Archived Walk",
+        isDemo: Boolean(trip.isDemo),
+        completedDate: trip.completedDate || "",
+        mysteryPinIndex: typeof trip.mysteryPinIndex === "number" ? trip.mysteryPinIndex : 0,
+        stamp: trip.stamp ? JSON.parse(JSON.stringify(trip.stamp)) : null,
+        stops: (trip.stops || []).map(s => ({
+          id: s.id,
+          name: s.name || "",
+          visited: Boolean(s.visited),
+          visitedDate: s.visitedDate || ""
+        }))
+      };
+    }
+
+    function tripHasEarnedStamps(trip) {
+      if (!trip || !Array.isArray(trip.stops) || !trip.stops.length) return false;
+      const total = trip.stops.length;
+      const visitedCount = trip.stops.filter(s => s.visited).length;
+      const allVisited = visitedCount === total;
+      const mysteryIdx = typeof trip.mysteryPinIndex === "number"
+        ? Math.min(total - 1, Math.max(0, trip.mysteryPinIndex))
+        : 0;
+      const mysteryUnlocked = Boolean(trip.stops[mysteryIdx] && trip.stops[mysteryIdx].visited);
+      return allVisited || mysteryUnlocked;
+    }
+
+    function tripHasJournalKeepsakes(tripId) {
+      const m = journalMeta && journalMeta[tripId];
+      if (!m) return false;
+      return Boolean((m.note || "").trim()) || (Array.isArray(m.photos) && m.photos.length > 0);
+    }
 
     function loadAndMergeTrips() {
+      const deletedDemos = new Set(loadDeletedDemoIds());
       const merged = new Map();
-      DEFAULT_TRIPS.forEach(t => merged.set(t.id, JSON.parse(JSON.stringify(t))));
+      DEFAULT_TRIPS.forEach(t => {
+        if (!deletedDemos.has(t.id)) {
+          merged.set(t.id, JSON.parse(JSON.stringify(t)));
+        }
+      });
 
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (!k || !k.toLowerCase().includes("pocketlore")) continue;
+        if (k === DELETED_DEMOS_KEY || k === ARCHIVED_KEEPSAKES_KEY) continue;
         try {
           const parsed = JSON.parse(localStorage.getItem(k) || "null");
           const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.trips) ? parsed.trips : null);
           if (!arr) continue;
           arr.forEach(savedTrip => {
             if (!savedTrip || !savedTrip.id || !Array.isArray(savedTrip.stops)) return;
+            if (deletedDemos.has(savedTrip.id)) return;
             if (merged.has(savedTrip.id)) {
               const base = merged.get(savedTrip.id);
               if (typeof savedTrip.mysteryPinIndex === "number") base.mysteryPinIndex = savedTrip.mysteryPinIndex;
@@ -3294,6 +3410,7 @@
           });
         } catch (e) {}
       }
+      deletedDemos.forEach(id => merged.delete(id));
       return Array.from(merged.values());
     }
 
@@ -3355,9 +3472,19 @@
     }
 
     let trips = loadAndMergeTrips();
+    let archivedKeepsakes = loadArchivedKeepsakes();
+    trips.forEach(t => { if (archivedKeepsakes[t.id]) delete archivedKeepsakes[t.id]; });
+    function findTripOrArchived(tripId) {
+      return trips.find(t => t.id === tripId) || archivedKeepsakes[tripId] || null;
+    }
+    function getAllKeepsakeTrips() {
+      const activeIds = new Set(trips.map(t => t.id));
+      const archivedList = Object.values(archivedKeepsakes).filter(a => a && a.id && !activeIds.has(a.id));
+      return [...trips, ...archivedList];
+    }
     let journalMeta = migrateJournalMetaToWalks(
       JSON.parse(localStorage.getItem(JOURNAL_KEY) || "{}"),
-      trips
+      getAllKeepsakeTrips()
     ).meta;
     let selectedCity = "ALL";
     let activeTripId = null;
@@ -3579,7 +3706,9 @@
 
     function buildStampItems() {
       const items = [];
+      const activeIds = new Set();
       trips.forEach(trip => {
+        activeIds.add(trip.id);
         const visitedCount = trip.stops.filter(s => s.visited).length;
         const total = trip.stops.length;
         const allVisited = total > 0 && visitedCount === total;
@@ -3591,6 +3720,7 @@
 
         const customSecretTitle = trip.stamp && trip.stamp.secretTitle ? trip.stamp.secretTitle : (mysteryStop ? mysteryStop.name : "Secret Spot");
         items.push({
+          tripId: trip.id,
           type: "walk",
           city: trip.city,
           title: trip.title,
@@ -3602,6 +3732,7 @@
         });
 
         items.push({
+          tripId: trip.id,
           type: "mystery",
           city: trip.city,
           title: mysteryUnlocked ? `Secret: ${customSecretTitle}` : "Hidden Mystery Stamp",
@@ -3611,6 +3742,49 @@
           date: mysteryUnlocked ? (mysteryStop.visitedDate || "Found on foot") : "Secret Pin",
           isDemo: Boolean(trip.isDemo)
         });
+      });
+
+      // Preserve already-earned stamps from deleted walks
+      Object.values(archivedKeepsakes || {}).forEach(trip => {
+        if (!trip || !trip.id || activeIds.has(trip.id) || !Array.isArray(trip.stops)) return;
+        const visitedCount = trip.stops.filter(s => s.visited).length;
+        const total = trip.stops.length;
+        const allVisited = total > 0 && visitedCount === total;
+        const mysteryIdx = typeof trip.mysteryPinIndex === "number"
+          ? Math.min(total - 1, Math.max(0, trip.mysteryPinIndex))
+          : 0;
+        const mysteryStop = trip.stops[mysteryIdx];
+        const mysteryUnlocked = Boolean(mysteryStop && mysteryStop.visited);
+        const customSecretTitle = trip.stamp && trip.stamp.secretTitle ? trip.stamp.secretTitle : (mysteryStop ? mysteryStop.name : "Secret Spot");
+
+        if (allVisited) {
+          items.push({
+            tripId: trip.id,
+            type: "walk",
+            city: trip.city,
+            title: trip.title,
+            stamp: trip.stamp || null,
+            unlocked: true,
+            progressText: trip.isDemo ? "Demo Preview" : "Earned on foot",
+            date: trip.completedDate || "Earned on foot",
+            isDemo: Boolean(trip.isDemo),
+            archived: true
+          });
+        }
+        if (mysteryUnlocked) {
+          items.push({
+            tripId: trip.id,
+            type: "mystery",
+            city: trip.city,
+            title: `Secret: ${customSecretTitle}`,
+            stamp: trip.stamp || null,
+            unlocked: true,
+            progressText: "Secret Found!",
+            date: (mysteryStop && mysteryStop.visitedDate) || "Found on foot",
+            isDemo: Boolean(trip.isDemo),
+            archived: true
+          });
+        }
       });
       return items;
     }
@@ -3658,6 +3832,18 @@
     function renderCards() {
       const wrap = document.getElementById("cardsWrap");
       const filtered = selectedCity === "ALL" ? trips : trips.filter(t => t.city === selectedCity);
+
+      if (!filtered.length) {
+        const hasDeletedDemos = loadDeletedDemoIds().length > 0;
+        wrap.innerHTML = `
+          <div style="background:#fffdf8;border:1.5px dashed var(--border);border-radius:20px;padding:24px 18px;text-align:center;color:var(--muted);">
+            <div style="font-family:Georgia,serif;font-size:18px;font-weight:800;color:var(--ink);margin-bottom:6px;">No walks here yet</div>
+            <p style="margin:0 0 14px;font-size:13px;line-height:1.45;">Tap <strong>+ Add Trip Pack</strong> or <strong>Build with AI</strong> below to load a walk.${hasDeletedDemos ? " You can also restore the built-in demos anytime." : ""}</p>
+            ${hasDeletedDemos ? `<button class="import-util-btn" style="display:inline-flex;" onclick="restoreBuiltInDemos()">↺ Restore Built-in Demos</button>` : ""}
+          </div>
+        `;
+        return;
+      }
 
       wrap.innerHTML = filtered.map((trip, idx) => {
         const visitedCount = trip.stops.filter(s => s.visited).length;
@@ -3720,7 +3906,7 @@
               <span class="city-tag">${getCityEmoji(trip.city)} ${safeCity}</span>
               <div class="status-group">
                 <span class="status-pill">${statusBadge}</span>
-                <button class="menu-dots" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); openJournalModal(this.dataset.tripId, 'trip')" title="Open Trip Journal">⋮</button>
+                <button class="menu-dots" data-trip-id="${safeTripId}" onclick="event.stopPropagation(); openWalkCardMenu(this.dataset.tripId)" title="Walk options" aria-label="Walk options">⋮</button>
               </div>
             </div>
             <div class="card-mid">
@@ -4209,14 +4395,13 @@
     }
 
     function getWalkStampEntries(trip) {
+      if (!trip || !trip.id) return { main: null, mystery: null, mainAbsIdx: -1, mysteryAbsIdx: -1 };
       const allItems = buildStampItems();
-      const walkIdx = trips.findIndex(t => t.id === trip.id);
-      if (walkIdx === -1) return { main: null, mystery: null, mainAbsIdx: -1, mysteryAbsIdx: -1 };
-      const mainAbsIdx = walkIdx * 2;
-      const mysteryAbsIdx = walkIdx * 2 + 1;
+      const mainAbsIdx = allItems.findIndex(it => it.tripId === trip.id && it.type === "walk");
+      const mysteryAbsIdx = allItems.findIndex(it => it.tripId === trip.id && it.type === "mystery");
       return {
-        main: allItems[mainAbsIdx] || null,
-        mystery: allItems[mysteryAbsIdx] || null,
+        main: mainAbsIdx !== -1 ? allItems[mainAbsIdx] : null,
+        mystery: mysteryAbsIdx !== -1 ? allItems[mysteryAbsIdx] : null,
         mainAbsIdx,
         mysteryAbsIdx
       };
@@ -4319,7 +4504,7 @@
     }
 
     async function shareJournalPolaroid(tripId, photoIdx) {
-      const trip = trips.find(t => t.id === tripId);
+      const trip = findTripOrArchived(tripId);
       const meta = journalMeta[tripId];
       if (!trip || !meta || !Array.isArray(meta.photos)) return "empty";
       const ref = meta.photos[photoIdx];
@@ -4567,7 +4752,7 @@
     }
 
     async function shareWalkJournal(tripId) {
-      const trip = trips.find(t => t.id === tripId);
+      const trip = findTripOrArchived(tripId);
       if (!trip) return "missing";
       // Capture any unblurred edits currently in the walk's textarea
       const openTa = document.querySelector(`textarea.journal-handwritten-input[data-trip-id="${CSS.escape ? CSS.escape(tripId) : tripId}"]`);
@@ -4607,17 +4792,18 @@
     }
 
     async function renderJournalEntries() {
+      const activeIds = new Set(trips.map(t => t.id));
       const targetTrips = (journalScope === "trip" && journalTripId)
-        ? trips.filter(t => t.id === journalTripId)
-        : trips.filter(t => {
+        ? [findTripOrArchived(journalTripId)].filter(Boolean)
+        : getAllKeepsakeTrips().filter(t => {
             const m = journalMeta[t.id] || {};
-            const hasVisited = (t.stops || []).some(s => s.visited);
+            const hasVisited = activeIds.has(t.id) && (t.stops || []).some(s => s.visited);
             const hasNote = Boolean((m.note || "").trim());
             const hasPhotos = Array.isArray(m.photos) && m.photos.length > 0;
             return hasVisited || hasNote || hasPhotos;
           });
 
-      const titleTrip = journalTripId ? trips.find(t => t.id === journalTripId) : null;
+      const titleTrip = journalTripId ? findTripOrArchived(journalTripId) : null;
       document.getElementById("journalModalTitleText").textContent =
         (journalScope === "trip" && titleTrip) ? titleTrip.title : "Trip Journal";
 
@@ -4739,7 +4925,7 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
 
-      let foundTrip = trips.find(t => t.id === tripOrStopId) || null;
+      let foundTrip = findTripOrArchived(tripOrStopId);
       let foundStop = null;
       if (!foundTrip) {
         trips.forEach(t => {
@@ -4809,10 +4995,12 @@
 
     function exportJournalTxt() {
       const lines = ["POCKETLORE TRIP JOURNAL", "=======================", ""];
-      trips.forEach(t => {
+      const activeIds = new Set(trips.map(t => t.id));
+      getAllKeepsakeTrips().forEach(t => {
         const meta = journalMeta[t.id] || { note: "", photos: [] };
         const visited = (t.stops || []).filter(s => s.visited);
-        if (!visited.length && !(meta.note || "").trim() && !(meta.photos || []).length) return;
+        const hasActiveVisits = activeIds.has(t.id) && visited.length > 0;
+        if (!hasActiveVisits && !(meta.note || "").trim() && !(meta.photos || []).length) return;
         const postmarkDate = getWalkJournalDate(t);
         const stInfo = getWalkStampEntries(t);
         const earned = [];
@@ -6312,6 +6500,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
     }
 
     function openImportModal() {
+      updateRestoreDemosButton();
       document.getElementById("importModal").classList.add("open");
     }
 
@@ -6376,9 +6565,10 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
 
         const existingIdx = trips.findIndex(t => t.id === parsed.id);
+        const archivedPrev = existingIdx === -1 ? archivedKeepsakes[parsed.id] : null;
         let wasUpdate = false;
-        if (existingIdx !== -1) {
-          const prev = trips[existingIdx];
+        const prev = existingIdx !== -1 ? trips[existingIdx] : archivedPrev;
+        if (prev) {
           parsed.stops = parsed.stops.map((st, idx) => {
             const oldMatch = prev.stops.find(o => o.id === st.id || sanitizeId(o.id, "") === st.id) || prev.stops[idx];
             return oldMatch && oldMatch.visited
@@ -6394,11 +6584,22 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
           if (!hasIncomingMystery && typeof prev.mysteryPinIndex === "number" && prev.mysteryPinIndex >= 0 && prev.mysteryPinIndex < parsed.stops.length) {
             parsed.mysteryPinIndex = prev.mysteryPinIndex;
           }
-          trips.splice(existingIdx, 1);
-          wasUpdate = true;
+          if (existingIdx !== -1) {
+            trips.splice(existingIdx, 1);
+            wasUpdate = true;
+          }
+        }
+        if (archivedKeepsakes[parsed.id]) {
+          delete archivedKeepsakes[parsed.id];
+          saveArchivedKeepsakes(archivedKeepsakes);
+        }
+        const deletedDemos = loadDeletedDemoIds();
+        if (deletedDemos.includes(parsed.id)) {
+          saveDeletedDemoIds(deletedDemos.filter(id => id !== parsed.id));
         }
         trips.unshift(parsed);
         const savedOk = saveState();
+        updateRestoreDemosButton();
         closeModal("importModal");
         document.getElementById("jsonImportInput").value = "";
         renderFilterBar();
@@ -6475,8 +6676,9 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       }
     }
 
-    async function shareActiveTripMagicLink() {
-      const trip = trips.find(t => t.id === activeTripId);
+    async function shareActiveTripMagicLink(tripIdOverride) {
+      const targetId = tripIdOverride || activeTripId;
+      const trip = trips.find(t => t.id === targetId);
       if (!trip) return;
       try {
         const cleanTrip = { ...trip, stops: trip.stops.map(s => ({ ...s, visited: false, visitedDate: "" })) };
@@ -6508,14 +6710,131 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       showAppToast("⬇", "JSON Exported", `Saved ${trip.title} as a .json trip pack.`);
     }
 
-    function deleteActiveTrip() {
-      const trip = trips.find(t => t.id === activeTripId);
+    let walkCardMenuTripId = null;
+
+    function openWalkCardMenu(tripId) {
+      const trip = trips.find(t => t.id === tripId);
       if (!trip) return;
-      if (!confirm(`Delete "${trip.title}" from your walks?`)) return;
-      trips = trips.filter(t => t.id !== activeTripId);
+      walkCardMenuTripId = trip.id;
+      const titleEl = document.getElementById("walkCardMenuTitle");
+      const subEl = document.getElementById("walkCardMenuSub");
+      if (titleEl) titleEl.textContent = trip.title;
+      if (subEl) {
+        const visitedCount = (trip.stops || []).filter(s => s.visited).length;
+        const total = (trip.stops || []).length;
+        subEl.textContent = `${trip.city} · ${visitedCount}/${total} stops walked`;
+      }
+      document.getElementById("walkCardMenuModal").classList.add("open");
+    }
+
+    function openWalkCardMenuJournal() {
+      const id = walkCardMenuTripId;
+      closeModal("walkCardMenuModal");
+      if (id) openJournalModal(id, "trip");
+    }
+
+    function shareWalkCardMenuLink() {
+      const id = walkCardMenuTripId;
+      closeModal("walkCardMenuModal");
+      if (id) shareActiveTripMagicLink(id);
+    }
+
+    function deleteWalkCardMenuTrip() {
+      const id = walkCardMenuTripId;
+      closeModal("walkCardMenuModal");
+      if (id) deleteTripById(id, { closeWalk: false });
+    }
+
+    function updateRestoreDemosButton() {
+      const btn = document.getElementById("restoreDemosBtn");
+      if (!btn) return;
+      const deletedCount = loadDeletedDemoIds().length;
+      if (deletedCount > 0) {
+        btn.style.display = "inline-flex";
+        btn.textContent = `↺ Restore Built-in Demos (${deletedCount})`;
+      } else {
+        btn.style.display = "none";
+      }
+    }
+
+    function deleteTripById(tripId, { closeWalk = false } = {}) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return false;
+      if (!confirm(`Remove '${trip.title}' from your walks?`)) return false;
+
+      // Preserve any earned stamps or saved journal notes/Polaroids in archived keepsakes
+      if (tripHasEarnedStamps(trip) || tripHasJournalKeepsakes(trip.id)) {
+        archivedKeepsakes[trip.id] = buildArchivedKeepsakeSnapshot(trip);
+        saveArchivedKeepsakes(archivedKeepsakes);
+      }
+
+      // Persist deleted built-in demo IDs so they stay hidden across reloads and app updates
+      if (isBuiltInDemoId(trip.id)) {
+        const deleted = loadDeletedDemoIds();
+        if (!deleted.includes(trip.id)) {
+          deleted.push(trip.id);
+          saveDeletedDemoIds(deleted);
+        }
+      }
+
+      trips = trips.filter(t => t.id !== trip.id);
+      if (selectedCity !== "ALL" && !trips.some(t => t.city === selectedCity)) {
+        selectedCity = "ALL";
+      }
       saveState();
-      closeWalkView();
-      showAppToast("🗑", "Walk Deleted", `Removed "${trip.title}".`);
+      updateRestoreDemosButton();
+      if (closeWalk || activeTripId === trip.id) {
+        closeWalkView();
+      } else {
+        renderFilterBar();
+        renderCards();
+      }
+      showAppToast("🗑", "Walk Removed", `Removed "${trip.title}". Any earned stamps & journal keepsakes were kept.`);
+      return true;
+    }
+
+    function restoreBuiltInDemos() {
+      const deletedIds = loadDeletedDemoIds();
+      if (!deletedIds.length) {
+        updateRestoreDemosButton();
+        return 0;
+      }
+      saveDeletedDemoIds([]);
+      const existingIds = new Set(trips.map(t => t.id));
+      let restoredCount = 0;
+
+      DEFAULT_TRIPS.forEach(def => {
+        if (existingIds.has(def.id)) return;
+        const fresh = JSON.parse(JSON.stringify(def));
+        const archived = archivedKeepsakes[def.id];
+        if (archived && Array.isArray(archived.stops)) {
+          if (typeof archived.mysteryPinIndex === "number") fresh.mysteryPinIndex = archived.mysteryPinIndex;
+          if (archived.completedDate) fresh.completedDate = archived.completedDate;
+          fresh.stops = fresh.stops.map((bs, idx) => {
+            const match = archived.stops.find(as => as.id === bs.id) || archived.stops[idx];
+            return match && match.visited
+              ? { ...bs, visited: true, visitedDate: match.visitedDate || bs.visitedDate }
+              : bs;
+          });
+          delete archivedKeepsakes[def.id];
+        }
+        trips.push(fresh);
+        existingIds.add(fresh.id);
+        restoredCount++;
+      });
+
+      saveArchivedKeepsakes(archivedKeepsakes);
+      saveState();
+      updateRestoreDemosButton();
+      renderFilterBar();
+      renderCards();
+      showAppToast("↺", "Built-in Demos Restored", `Restored ${restoredCount} built-in demo ${restoredCount === 1 ? "walk" : "walks"}.`);
+      return restoredCount;
+    }
+
+    function deleteActiveTrip() {
+      if (!activeTripId) return;
+      deleteTripById(activeTripId, { closeWalk: true });
     }
 
     // --- Add Trip Pack Helpers: Clipboard, .json File, Magic Link, Clear Cache & Reset ---
@@ -6592,9 +6911,11 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
         });
         const payload = {
           app: "PocketLore",
-          version: "v63",
+          version: "v64",
           exportedAt: new Date().toISOString(),
           trips,
+          deletedDemos: loadDeletedDemoIds(),
+          archivedKeepsakes,
           journalMeta: fullJournal,
           cumulativeMeters
         };
@@ -6617,7 +6938,11 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       reader.onload = async e => {
         try {
           const data = JSON.parse(e.target.result || "{}");
-          if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.trips) || !data.trips.length) {
+          if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.trips)) {
+            throw new Error("Invalid backup file");
+          }
+          const hasArchived = data.archivedKeepsakes && typeof data.archivedKeepsakes === "object" && !Array.isArray(data.archivedKeepsakes) && Object.keys(data.archivedKeepsakes).length > 0;
+          if (!data.trips.length && !hasArchived) {
             throw new Error("Invalid backup file");
           }
           if (data.journalMeta !== undefined && (typeof data.journalMeta !== "object" || data.journalMeta === null || Array.isArray(data.journalMeta))) {
@@ -6669,14 +6994,32 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
             }
             restoredJournal[targetKey] = { note: typeof m.note === "string" ? m.note : "", photos: refs };
           }
+          const restoredArchived = {};
+          if (data.archivedKeepsakes && typeof data.archivedKeepsakes === "object" && !Array.isArray(data.archivedKeepsakes)) {
+            const activeIdSet = new Set(restoredTrips.map(t => t.id));
+            Object.keys(data.archivedKeepsakes).forEach(rawId => {
+              const a = data.archivedKeepsakes[rawId];
+              if (!a || typeof a !== "object" || !Array.isArray(a.stops)) return;
+              const cleanId = sanitizeId(a.id || rawId, rawId);
+              if (!activeIdSet.has(cleanId)) {
+                restoredArchived[cleanId] = { ...buildArchivedKeepsakeSnapshot(a), id: cleanId };
+              }
+            });
+          }
           trips = restoredTrips;
-          journalMeta = migrateJournalMetaToWalks(restoredJournal, restoredTrips).meta;
+          archivedKeepsakes = restoredArchived;
+          saveArchivedKeepsakes(archivedKeepsakes);
+          if (Array.isArray(data.deletedDemos)) {
+            saveDeletedDemoIds(data.deletedDemos);
+          }
+          journalMeta = migrateJournalMetaToWalks(restoredJournal, getAllKeepsakeTrips()).meta;
           if (typeof data.cumulativeMeters === "number" && Number.isFinite(data.cumulativeMeters) && data.cumulativeMeters >= 0) {
             cumulativeMeters = data.cumulativeMeters;
             lastHydrationBucket = Math.floor(cumulativeMeters / HYDRATION_INTERVAL_METERS);
             try { localStorage.setItem(DIST_KEY, String(Math.round(cumulativeMeters))); } catch (err) {}
           }
           const savedOk = saveState();
+          updateRestoreDemosButton();
           closeModal("importModal");
           renderFilterBar();
           renderCards();
@@ -6817,6 +7160,7 @@ Output ONLY valid JSON (no markdown fences or commentary) matching this exact sc
       }
     })();
 
+    updateRestoreDemosButton();
     renderFilterBar();
     renderCards();
   </script>
